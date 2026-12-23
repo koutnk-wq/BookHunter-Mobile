@@ -8,7 +8,7 @@
 <nav><button>すべて</button><button>未読</button><button>本番</button><button>テスト</button></nav>
 <div class="line"><button id="readAll">すべて既読</button><button id="erase" class="danger">表示分を削除</button></div>
 <div id="feed"></div>
-<details id="books"><summary>監視対象の本</summary><a href="https://shopping.bookoff.co.jp/used/0020133022">イーロン・マスク（下） ↗</a><a href="https://shopping.bookoff.co.jp/used/0016861200">すべてが見えてくる飛躍の法則 ↗</a></details>
-<div class="hint">この端末で受信した最新500件を保存します。日時は受信時刻、価格と受取表示は通知時点の情報です。指定店舗での受取は注文画面でご確認ください。<br>BookHunter Mobile 0.3</div></main>
+<details id="books"><summary>監視対象の本</summary><p class="hint">一覧はこの端末専用です。SRVでの監視と通知には読み込み不要です。</p><div id="shelf"></div><label>一覧を更新（Books.json）<br><input id="loadBooks" style="max-width:100%" type="file" accept=".json,application/json"></label><div id="bookStatus" role="status"></div></details>
+<div class="hint">この端末で受信した最新500件を保存します。日時は受信時刻、価格と受取表示は通知時点の情報です。指定店舗での受取は注文画面でご確認ください。<br>BookHunter Mobile 0.4</div></main>
 <dialog id="panel"><div class="line"><h2>通知設定</h2><button id="close">閉じる</button></div><h3 id="state">初期設定</h3><p id="info">Safariの共有メニューでホーム画面に追加し、アイコンから開いてください。</p><button hidden id="start">通知を許可する</button><div hidden id="result"><p>登録情報は本人専用です。SRVの pair.cmd だけに貼り付けてください。</p><textarea readonly id="out"></textarea><button id="copy">登録情報をコピー</button></div></dialog>
-<script src="public.js"></script><script src="inbox.js?v=030"></script><script src="mobile.js?v=030"></script></body></html>
+<script src="public.js"></script><script src="inbox.js?v=040"></script><script src="mobile.js?v=040"></script></body></html>

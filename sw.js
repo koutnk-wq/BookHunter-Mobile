@@ -1,4 +1,4 @@
-importScripts('./inbox.js?v=030');
+importScripts('./inbox.js?v=040');
 self.addEventListener('install',e=>e.waitUntil(self.skipWaiting()));
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
 async function update(action,item){

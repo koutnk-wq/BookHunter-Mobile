@@ -87,3 +87,24 @@ async function boot(){
  }
 }
 boot().catch(e=>tell("準備できません",e.message));
+
+const shelfKey="BookHunter-list-"+location.pathname;
+function renderBooks(list){
+ const pairs=Object.entries(list);
+ if(!pairs.length||pairs.length>100||pairs.some(([id,t])=>!inbox.link(id)||typeof t!=="string"||!t.trim()||t.length>240))throw Error();
+ el("shelf").replaceChildren(...pairs.map(([id,title])=>{
+  const a=node("a",title+" ↗"); a.href=inbox.link(id);a.target="_blank";a.rel="noopener noreferrer";return a
+ }));
+ el("books").querySelector("summary").textContent="監視対象の本（端末の一覧 "+pairs.length+"冊）"
+}
+try{const prev=localStorage.getItem(shelfKey);if(prev)renderBooks(JSON.parse(prev))}catch{}
+el("loadBooks").onchange=async e=>{
+ const file=e.target.files[0];if(!file)return;
+ try{
+  if(file.size>100000)throw Error();
+  const list=JSON.parse(await file.text());renderBooks(list);
+  localStorage.setItem(shelfKey,JSON.stringify(list));
+  el("bookStatus").textContent="一覧を保存しました"
+ }catch{el("bookStatus").textContent="保存できません。Books.json を確認してください。"}
+ e.target.value="";
+};

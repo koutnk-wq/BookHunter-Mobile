@@ -1,12 +1,12 @@
 // Shared by the window and service worker. No subscription data in this store.
 const inbox = (() => {
  const dbName = 'BookHunter-inbox-'+new URL('.',location.href).pathname;
- const link = id => ['0016861200','0020133022'].includes(id) ? 'https://shopping.bookoff.co.jp/used/'+id : '';
+ const link = id => typeof id==='string' && /^[0-9]{10}$/.test(id) ? 'https://shopping.bookoff.co.jp/used/'+id : '';
  function decode(m){
   const t=String(m.title||''), b=String(m.body||'');
   const test=!link(m.id)||t.startsWith('【模擬');
   const price=b.match(/([\d,]+)円/);
-  const kind=t.includes('表示変更')?'受取変更':t.includes('入荷検知')?'入荷':'接続テスト';
+  const kind=t.includes('初回在庫あり')?'初回在庫あり':t.includes('表示変更')?'受取変更':t.includes('入荷検知')?'入荷':'接続テスト';
   const pickup=b.includes('店舗受取可の表示あり')?'店舗受取可':b.includes('要確認')?'受取要確認':'';
   const head=[kind,price?Number(price[1].replaceAll(',','')).toLocaleString('ja-JP')+'円':'',pickup].filter(Boolean).join('｜');
   const book=kind==='接続テスト'?b:t.split('｜').slice(1).join('｜')||t;
