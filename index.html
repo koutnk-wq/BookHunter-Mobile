@@ -1,14 +1,14 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>BookHunter Mobile</title><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon.png">
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BookHunter Mobile</title><meta name="theme-color" content="#102e37"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon.png">
 <style>
-body{margin:auto;max-width:490px;color:#102e37;background:#f6f4ed;font:16px/1.65 system-ui;padding:28px 20px}header{display:flex;align-items:center;gap:12px;font-size:23px;font-weight:750}img{border-radius:12px}small{font-size:12px;letter-spacing:.1em;color:#546768}section{background:#102e37;color:white;border-radius:22px;padding:22px;margin:26px 0}h1{font-size:22px;margin:0}button{border:none;border-radius:12px;background:#ffc581;padding:14px;color:#102e37;font:bold 16px system-ui;width:100%}button:disabled{opacity:.55}a{display:block;padding:18px 0;border-bottom:1px solid #ccc;color:inherit;text-decoration:none;font-weight:bold}a:after{float:right;content:'↗'}textarea{width:96%;font-size:16px}p{font-size:14px}
-</style>
-<header><img src="icon.png" width="48" alt="">BookHunter <small> MOBILE</small></header>
-<section><h1 id="state">初期設定</h1><p id="info">Safariの共有メニューで「ホーム画面に追加」を選び、追加したアイコンから開いてください。</p>
-<button hidden id="start">通知を許可する</button>
-<div hidden id="result"><p>登録情報は本人専用です。VPN経由のリモート操作で SRV の pair.cmd にだけ貼り付けてください。</p><textarea readonly id="out"></textarea><button id="copy">登録情報をコピー</button></div></section>
-<small>対象の中古本　／　通知のみ</small>
-<a href="https://shopping.bookoff.co.jp/used/0020133022">イーロン・マスク（下）</a>
-<a href="https://shopping.bookoff.co.jp/used/0016861200">すべてが見えてくる飛躍の法則</a>
-<p>各書名から公式ストアを開けます。店舗受取の可否は注文画面でもご確認ください。</p>
-<script src="public.js"></script><script src="mobile.js"></script></html>
+*{box-sizing:border-box}body{margin:0;background:#f5f5ef;color:#102e37;font:15px/1.6 system-ui,sans-serif}header{background:#102e37;color:white}main,.bar{max-width:590px;margin:auto;padding:18px}.bar,.line,nav,footer{display:flex;align-items:center;justify-content:space-between;gap:8px}.bar{padding:13px 18px}.brand{font-size:21px;font-weight:750;letter-spacing:-.7px;display:flex;align-items:center;gap:6px}button,a{font:inherit;cursor:pointer;color:#08675f;text-decoration:none;font-weight:600}button{border:0;background:none;padding:9px 6px;font-size:14px;min-height:42px}button:disabled{opacity:.45}header button{color:#fcdbad}h1{font-size:26px;letter-spacing:-1px;margin:3px 0}#count{background:#ffd8ae;color:#743709;font-size:13px;padding:4px 10px;border-radius:20px}nav{background:#e3e8e4;border-radius:14px;padding:4px;gap:2px;margin:14px 0 4px}nav button{flex:1;color:#455e60;border-radius:11px}button[aria-pressed=true]{background:white;color:#123e3e;box-shadow:0 2px 5px #102e3712}article{border-radius:16px;padding:15px 16px 5px;background:white;border:1px solid #dbe3df;margin-bottom:12px}article.unread{border-left:4px solid #148575}article h2{font-size:18px;line-height:1.45;margin:10px 0 6px}article p{font-weight:600;margin:0 0 12px}small,time,.hint{font-size:12px;color:#536966}strong{font-size:13px;color:#006857}.test{color:#7048a0}.warn,.danger{color:#a04720}footer{border-top:1px solid #edf0ec}footer a{font-size:14px;padding:9px 0}footer button{font-size:13px}.empty{text-align:center;padding:40px 10px 50px;background:white;border-radius:18px}.empty img{border-radius:14px}.empty h2{font-size:18px}dialog{border:none;border-radius:20px;width:min(92%,500px);color:inherit;padding:20px}dialog::backdrop{background:#122f38a8}dialog h2{margin:0}textarea{width:100%;font-size:16px}#status{font-size:13px;color:#526664}.hint{margin-top:18px}#error{color:#a04720}#books a{display:block;padding:10px 0}summary{padding:12px 0;font-weight:bold}#result{overflow-wrap:anywhere}
+</style></head><body>
+<header><div class="bar"><div class="brand"><img src="icon.png" width="38" alt="">BookHunter</div><button id="settings">通知設定</button></div></header>
+<main><div class="line"><h1>通知履歴</h1><b id="count">未読 0</b></div>
+<div id="status" role="status">通知設定を確認中…</div><div id="error" role="alert"></div>
+<nav><button>すべて</button><button>未読</button><button>本番</button><button>テスト</button></nav>
+<div class="line"><button id="readAll">すべて既読</button><button id="erase" class="danger">表示分を削除</button></div>
+<div id="feed"></div>
+<details id="books"><summary>監視対象の本</summary><a href="https://shopping.bookoff.co.jp/used/0020133022">イーロン・マスク（下） ↗</a><a href="https://shopping.bookoff.co.jp/used/0016861200">すべてが見えてくる飛躍の法則 ↗</a></details>
+<div class="hint">この端末で受信した最新500件を保存します。日時は受信時刻、価格と受取表示は通知時点の情報です。指定店舗での受取は注文画面でご確認ください。<br>BookHunter Mobile 0.3</div></main>
+<dialog id="panel"><div class="line"><h2>通知設定</h2><button id="close">閉じる</button></div><h3 id="state">初期設定</h3><p id="info">Safariの共有メニューでホーム画面に追加し、アイコンから開いてください。</p><button hidden id="start">通知を許可する</button><div hidden id="result"><p>登録情報は本人専用です。SRVの pair.cmd だけに貼り付けてください。</p><textarea readonly id="out"></textarea><button id="copy">登録情報をコピー</button></div></dialog>
+<script src="public.js"></script><script src="inbox.js?v=030"></script><script src="mobile.js?v=030"></script></body></html>
