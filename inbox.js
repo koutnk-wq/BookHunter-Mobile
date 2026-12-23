@@ -42,3 +42,18 @@ const inbox = (() => {
  }
  return {decode,link,data,badge}
 })();
+
+function serverData(msg){
+ return new Promise((resolve,reject)=>{
+ const req=indexedDB.open('BookHunter-health-'+new URL('.',location.href).pathname,1);
+ req.onupgradeneeded=()=>req.result.createObjectStore('status');
+ req.onerror=()=>reject(req.error);
+ req.onsuccess=()=>{
+ const db=req.result,tx=db.transaction('status',msg?'readwrite':'readonly'),s=tx.objectStore('status'),r=s.get('last');
+ let current;
+ r.onsuccess=()=>{current=r.result;if(msg&&(!current||msg.at>current.at)){current=msg;s.put(msg,'last')}};
+ tx.oncomplete=()=>{db.close();resolve(current)};
+ tx.onabort=()=>reject(tx.error);
+ };
+ });
+}
