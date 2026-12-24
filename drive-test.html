@@ -1,0 +1,35 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="strict-origin-when-cross-origin">
+<title>BookHunter｜接続テスト</title>
+<style>body{margin:auto;padding:24px;max-width:460px;background:#f6f5ed;color:#102e37;font:16px/1.6 system-ui}h1{font-size:24px}b{color:#07695c}main{background:white;border-radius:18px;padding:18px}input,button{display:block;box-sizing:border-box;width:100%;font:inherit;border:1px solid #abc;border-radius:10px;padding:12px;margin:6px 0 18px}button{background:#08675f;color:white;font-weight:bold}button:disabled{opacity:.5}output{font-weight:bold}small{display:block;margin-top:16px}</style>
+<b>BookHunter　/　Mobile</b><h1>Google Drive 接続テスト</h1>
+<main><label>Mobile用クライアントID<input id="cid" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="…apps.googleusercontent.com"></label>
+<label>テストファイル名の末尾8文字<input id="code" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="8" placeholder="拡張子 .txt を除く"></label>
+<button id="go" disabled>Googleで認証して照合</button><output id="result" role="status">認証機能を準備中…</output></main>
+<small>Windowsと同じGoogleアカウントを選択してください。drive.file 権限でテストファイルだけを検索して読みます。ファイルの変更や認証情報の保存は行いません。JSONやシークレットは入力しないでください。</small>
+<script>
+'use strict';
+const el=id=>document.getElementById(id),btn=el('go'),say=t=>el('result').textContent=t;
+function done(t){say(t);btn.disabled=false}
+function ready(){done('入力後、上のボタンを押してください。')}
+btn.onclick=()=>{
+ const id=el('cid').value.trim(),code=el('code').value.trim().toLowerCase();
+ if(!/^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$/.test(id))return say('ウェブ用クライアントIDを確認してください。');
+ if(!/^[a-f0-9]{8}$/.test(code))return say('末尾の英数字8文字を確認してください。');
+ btn.disabled=true;say('Googleの認証を待っています…');
+ try{google.accounts.oauth2.initTokenClient({client_id:id,scope:'https://www.googleapis.com/auth/drive.file',include_granted_scopes:false,
+ error_callback:()=>done('認証画面が開かない場合はSafariで直接開いてください。'),
+ callback:async a=>{
+ if(!a.access_token)return done('認証未完了。アカウントと許可内容を確認してください。');
+ say('テストファイルを確認中…');
+ const get=async path=>{const r=await fetch('https://www.googleapis.com/drive/v3/files'+path,{headers:{Authorization:'Bearer '+a.access_token},cache:'no-store'});if(!r.ok)throw Error(String(r.status));return r};
+ try{
+ const query=new URLSearchParams({q:"trashed = false and name = 'BookHunter-Test-"+code+".txt'",fields:'files(id),nextPageToken',pageSize:'2'});
+ const list=await (await get('?'+query)).json(),files=list.files||[];
+ if(!files.length)return done('見つかりません。アカウント、プロジェクト、末尾8文字を確認してください。');
+ if(files.length!==1||list.nextPageToken)return done('同名ファイルが複数あるか検索が未完了です。');
+ const body=await (await get('/'+encodeURIComponent(files[0].id)+'?alt=media')).text();
+ done(body==='BookHunter SRV / '+code?'PASS　Windowsのテストファイルと内容が一致しました。':'内容が一致しません。')
+ }catch(e){done('読み取り失敗 '+(/^\d{3}$/.test(e.message)?e.message:'通信を確認してください。'))}
+ }}).requestAccessToken({prompt:'select_account'})}catch{done('認証を開始できませんでした。')}
+}
+</script><script src="https://accounts.google.com/gsi/client" async onload="ready()" onerror="say('Google認証を読み込めません。再読み込みしてください。')"></script></html>
