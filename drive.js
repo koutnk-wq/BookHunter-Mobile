@@ -33,21 +33,26 @@ function draw(){
  const list=$('list6');list.replaceChildren();
  $('qty').textContent=cfg.books.filter(b=>b.on).length+' / '+cfg.books.length+'冊';
  cfg.books.forEach((b,i)=>{
- const row=node('section',''),a=node('a',b.name+' ↗');a.href=inbox.link(b.id);a.target='_blank';a.rel='noopener noreferrer';
+ const title=(b.auto&&last?.names?.[b.id])||b.name;
+ const row=node('section',''),a=node('a',title+' ↗');a.href=inbox.link(b.id);a.target='_blank';a.rel='noopener noreferrer';
  const status=last?.rows?.[b.id];
- row.append(a,node('small',b.on?(status?status.filter(Boolean).map((x,i)=>i===1?x+'円':x).join('・'):'未確認'):'一時停止中'),
- action(b.on?'一時停止':'再開',()=>{b.on=!b.on;change();draw()}),
- action('書名',()=>{const name=prompt('商品ページの書名（先頭一致）',b.name)?.trim();if(name&&name.length<=180){b.name=name;change();draw()}}),
- action('削除',()=>{if(confirm(b.name+' を監視一覧から削除しますか？')){cfg.books.splice(i,1);change();draw()}},'danger'));
+ row.append(a,node('small',b.on?(status?status.slice(0,3).map((x,i)=>i===1?(x?x+'円':''):x).filter(Boolean).join('・'):'初回巡回待ち'):'一時停止中'),
+ action(b.on?'一時停止に変更する':'監視を再開する',()=>{b.on=!b.on;change();draw()}),
+ 
+ ...(!b.auto?[action('書名',()=>{const name=prompt('商品ページの書名（先頭一致）',b.name)?.trim();if(name&&name.length<=180){b.name=name;change();draw()}})]:[]),
+ action('削除',()=>{if(confirm(title+' を監視一覧から削除しますか？')){cfg.books.splice(i,1);change();draw()}},'danger'));
  list.append(row)
  })
 }
 function change(){dirty=true;msg('変更は未保存です。');info('編集中')}
-$('edit').oninput=e=>{if(!['name6','url6'].includes(e.target.id))change()};
+$('edit').oninput=e=>{if(!['url6'].includes(e.target.id))change()};
 $('add6').onclick=()=>{
- const id=$('url6').value.trim().match(/^(?:https:\/\/shopping\.bookoff\.co\.jp\/used\/)?([0-9]{10})\/?(?:[?#].*)?$/)?.[1],name=$('name6').value.trim();
- if(!id||!name||cfg.books.some(b=>b.id===id)||cfg.books.length>=100)return msg('URL、書名、重複、上限100冊を確認してください。');
- cfg.books.push({id,name,on:true});$('name6').value=$('url6').value='';change();draw()
+ const id=$('url6').value.trim().match(/^(?:https:\/\/shopping\.bookoff\.co\.jp\/used\/)?([0-9]{10})\/?(?:[?#].*)?$/)?.[1];
+ if(!id)return msg('中古商品URLまたは10桁の商品番号を入力してください。');
+ if(cfg.books.some(b=>b.id===id))return msg('この商品は登録済みです。');
+ if(cfg.books.length>=100)return msg('登録上限は100冊です。');
+ if(last?.version!=='0.6.2')return msg('Windowsを0.6.2に更新後、状態を更新してください。');
+ cfg.books.push({id,name:'商品番号 '+id,auto:true,on:true});$('url6').value='';change();draw()
 };
 async function status(){
  last=await read(files.status);
@@ -92,7 +97,7 @@ $('reload').onclick=()=>run(status);
 $('undo6').onclick=()=>{if(!dirty||confirm('未保存の変更を破棄しますか？'))run(fill)};
 $('save6').onclick=()=>run(async()=>{
  const start=$('from').value,end=$('until').value,minutes=Number($('minutes').value),hours=Number($('hours').value);
- if($('name6').value||$('url6').value)return msg('先に「監視対象に追加」を押すか入力を消してください。');
+ if($('url6').value)return msg('先に「監視対象に追加」を押すか入力を消してください。');
  if(!start||!end||start>=end||!Number.isInteger(minutes)||minutes<1||minutes>1440)return msg('開始・終了時刻と1〜1440分の間隔を確認してください。');
  if(cfg.books.some(b=>/^[=+@-]|[\p{C}]/u.test(b.name)))return msg('書名の記号や制御文字を確認してください。');
  if(cfg.books.filter(b=>b.on).length>minutes*10)return msg('巡回間隔を延ばしてください。1分あたり最大10冊です。');
