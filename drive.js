@@ -65,9 +65,13 @@ function rules(b,status,title){
  }
  box.append(demo)
  }
+ if(active&&b.on)box.append(node('small','Windows 判定　'+(dirty?'保存後の巡回待ち':last?.scanRev===rev?(last.results?.[b.id]||'未確認'):'次回巡回待ち')));
  return box
 }
 function draw(){
+ const note=last?.loginNote;
+ $('login8').textContent='Edge 手動確認履歴　'+(note?.at?fmt(note.at)+' '+note.label:'未記録')+'（現在の状態は未確認）';
+ $('out8').textContent=last?.version!=='0.8'?'Windows 0.8 の報告待ち':dirty?'変更は未保存です':last.rev!==rev?'Windows 反映待ち':'Windows 模擬結果　'+last.exercise;
  const list=$('list6');list.replaceChildren();
  $('qty').textContent=cfg.books.filter(b=>b.on).length+' / '+cfg.books.length+'冊';
  cfg.books.forEach((b,i)=>{
@@ -82,14 +86,14 @@ function draw(){
  row.append(rules(b,status,title));list.append(row)
  })
 }
-function change(){dirty=true;msg('変更は未保存です。');info('編集中・一覧の下で変更を保存してください')}
+function change(){dirty=true;msg('変更は未保存です。');info('編集中・変更を保存してください');$('out8').textContent='未保存・試験結果待ち'}
 $('edit').oninput=e=>{if(!['url6'].includes(e.target.id))change()};
 $('add6').onclick=()=>{
  const id=$('url6').value.trim().match(/^(?:https:\/\/shopping\.bookoff\.co\.jp\/used\/)?([0-9]{10})\/?(?:[?#].*)?$/)?.[1];
  if(!id)return msg('中古商品URLまたは10桁の商品番号を入力してください。');
  if(cfg.books.some(b=>b.id===id))return msg('この商品は登録済みです。');
  if(cfg.books.length>=100)return msg('登録上限は100冊です。');
- if(last?.version!=='0.6.2')return msg('Windowsを0.6.2に更新後、状態を更新してください。');
+ if(!['0.6.2','0.8'].includes(last?.version))return msg('Windowsを0.6.2に更新後、状態を更新してください。');
  cfg.books.push({id,name:'商品番号 '+id,auto:true,on:true});$('url6').value='';change();draw()
 };
 async function status(){
@@ -102,7 +106,7 @@ async function status(){
 async function fill(){
  const d=await read(files.cfg);
  if(!Array.isArray(d.books)||!d.rev)throw Error('設定形式エラー');
- cfg=d;rev=d.rev;dirty=false;
+ cfg=d;rev=d.rev;dirty=false;$('case8').value=d.exercise08||'';
  $('from').value=d.start;$('until').value=d.end;$('minutes').value=d.minutes;$('hours').value=d.hours;
  names.forEach(k=>$(k).checked=d[k]);$('edit').hidden=false;$('reload').hidden=false;
  msg('');draw();await status()
@@ -133,6 +137,7 @@ $('connect').onclick=()=>{
 };
 $('reload').onclick=()=>run(status);
 $('undo6').onclick=()=>{if(!dirty||confirm('未保存の変更を破棄しますか？'))run(fill)};
+$('run8').onclick=()=>{if(!busy)$('save6').click()};
 $('save6').onclick=()=>run(async()=>{
  const start=$('from').value,end=$('until').value,minutes=Number($('minutes').value),hours=Number($('hours').value);
  if($('url6').value)return msg('先に「監視対象に追加」を押すか入力を消してください。');
@@ -140,7 +145,7 @@ $('save6').onclick=()=>run(async()=>{
  if(cfg.books.some(b=>/^[=+@-]|[\p{C}]/u.test(b.name)))return msg('書名の記号や制御文字を確認してください。');
  if(cfg.books.filter(b=>b.on).length>minutes*10)return msg('巡回間隔を延ばしてください。1分あたり最大10冊です。');
  if((await read(files.cfg)).rev!==rev)throw Error('別画面で変更済み。再読込してください。');
- const next={...cfg,start,end,minutes,hours,rev:crypto.randomUUID()};
+ const next={...cfg,exercise08:$('case8').value,start,end,minutes,hours,rev:crypto.randomUUID()};
  names.forEach(k=>next[k]=$(k).checked);
  await api('upload/drive/v3/files/'+files.cfg+'?uploadType=media',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(next)});
  if((await read(files.cfg)).rev!==next.rev)throw Error('保存結果を確認できません。再読込してください。');

@@ -32,6 +32,7 @@
 .rule summary:before{content:'▸';color:#08675f}.rule[open] summary:before{content:'▾'}
 .rule summary strong{margin-left:auto;color:#516663}.rule summary .match{color:#07675f}
 #cloud .rule[open]{padding-bottom:8px}#cloud .examples small{font-size:13px;color:inherit}
+.trial8{padding:14px;border-radius:14px;background:#edf5f2;margin:10px 0}.trial8 small{display:block;margin:6px 0}#login8,#out8{font-size:14px;font-weight:bold;color:#08675f;overflow-wrap:anywhere}#out8{margin:8px 0}
 </style></head><body>
 <header><div class="bar"><div class="brand"><img src="icon.png" width="38" alt="">BookHunter</div><button id="settings">通知設定</button></div></header>
 <main><details id="server"><summary><span>サーバー状態</span><strong id="health" role="status">報告待ち</strong></summary><div id="detail" style="white-space:pre-line;font-size:13px;margin-top:6px">監視設定から Google ドライブに接続してください</div><small>日本時間・最終受信時点の情報</small></details><script>
@@ -52,6 +53,15 @@
 <label><input type="checkbox" id="alerts"> 異常を通知</label>
 <label><input type="checkbox" id="recovery"> 復旧を通知</label>
 <label><input type="checkbox" id="pickup"> 店舗受取表示の変更を通知</label>
+<section class="trial8">
+<b>購入手続きの模擬試験</b>
+<small>注文・カート操作・通知送信はありません。試験では指定店舗での受取、店頭払い、対象の本1冊を基本条件とします。</small>
+<div id="login8">ログイン記録なし</div>
+<label>仮の状況<select id="case8"><option value="">試験なし</option>
+<option value="ok">すべての条件が一致</option><option value="login">ログイン切れ</option><option value="otp">2段階認証要求</option><option value="store">指定店舗不一致</option><option value="pay">店頭払い不可</option><option value="cart">商品・数量の不一致</option><option value="sold">売り切れ</option><option value="retry">3回目で成功</option><option value="limit">通信失敗が続く</option><option value="unknown">注文結果も履歴も不明</option><option value="history">履歴で成立確認</option><option value="dup">重複注文を検知</option></select></label>
+<button id="run8" class="primary" type="button">設定を保存して模擬試験</button>
+<small>書籍・監視条件の変更も一緒に保存します。実際の在庫とは独立した試験です。</small>
+<p id="out8" role="status"></p></section>
 <h3>監視対象 <span id="qty"></span></h3>
 <aside class="simnote"><b>購入条件の模擬判定</b><br>各本の「購入条件」で商品価格の上限を設定し、一覧下の「変更を保存」を押してください。<br>直近の巡回で在庫があり、上限以下で店舗受取可の表示があれば条件一致です。指定店舗の可否は未確認です。注文や通知の変更は行いません。</aside>
 <div id="list6"></div>
@@ -66,9 +76,9 @@
 <nav><button>すべて</button><button>未読</button><button>本番</button><button>テスト</button></nav>
 <div class="line"><button id="readAll">すべて既読</button><button id="erase" class="danger">表示分を削除</button></div>
 <div id="feed"></div>
-<div class="hint">この端末で受信した最新500件を保存します。日時は受信時刻、価格と受取表示は通知時点の情報です。指定店舗での受取は注文画面でご確認ください。<br>BookHunter Mobile 0.7</div></main>
+<div class="hint">この端末で受信した最新500件を保存します。日時は受信時刻、価格と受取表示は通知時点の情報です。指定店舗での受取は注文画面でご確認ください。<br>BookHunter Mobile 0.8</div></main>
 <dialog id="panel"><div class="line"><h2>通知設定</h2><button id="close">閉じる</button></div><h3 id="state">初期設定</h3><p id="info">Safariの共有メニューでホーム画面に追加し、アイコンから開いてください。</p><button hidden id="start">通知を許可する</button><div hidden id="result"><p>登録情報は本人専用です。SRVの pair.cmd だけに貼り付けてください。</p><textarea readonly id="out"></textarea><button id="copy">登録情報をコピー</button></div></dialog>
-<script src="public.js"></script><script src="inbox.js?v=051"></script><script src="mobile.js?v=060"></script><script src="drive.js?v=070"></script><script src="https://accounts.google.com/gsi/client" async></script><script>
+<script src="public.js"></script><script src="inbox.js?v=051"></script><script src="mobile.js?v=060"></script><script src="drive.js?v=080"></script><script src="https://accounts.google.com/gsi/client" async></script><script>
 for(const el of document.querySelectorAll('.clock input')){
  const update=()=>el.nextElementSibling.textContent=el.value||'--:--';
  const desc=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value');
