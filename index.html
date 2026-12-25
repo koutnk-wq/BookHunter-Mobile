@@ -9,20 +9,40 @@
 #server[open] summary:before{content:"▼"}
 #server summary span{white-space:nowrap}
 #health{margin-left:auto;text-align:right}
+#cloud{background:white;padding:0 14px;border-radius:16px;margin-bottom:14px}#cloud summary{cursor:pointer}#cloud label{display:block;font-size:14px;padding:6px 0}#cloud input:not([type=checkbox]),#cloud select{display:block;width:100%;max-width:100%;min-width:0;padding:8px;border:1px solid #b5ccc6;border-radius:9px;font:16px system-ui;background:white;color:#102e37;margin-top:4px;height:43px}#cloud fieldset{border:none;margin:0;padding:0;min-width:0}#cloud .primary{background:#07675f;color:white;border-radius:10px;padding:10px 13px;margin:7px 0}#cloud .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#cloud input[type=checkbox]{accent-color:#07675f;width:18px;height:18px;vertical-align:middle}#sync,#feedback{font-size:14px;font-weight:bold;padding:9px 0;color:#97501e}#list6 section{border-top:1px solid #dde8e6;padding-top:12px;overflow-wrap:anywhere}#list6 small{display:block}#list6 button{font-size:14px}#list6 a{font-size:15px}
 </style></head><body>
 <header><div class="bar"><div class="brand"><img src="icon.png" width="38" alt="">BookHunter</div><button id="settings">通知設定</button></div></header>
-<main><details id="server"><summary><span>サーバー状態</span><strong id="health" role="status">報告待ち</strong></summary><div id="detail" style="white-space:pre-line;font-size:13px;margin-top:6px">SRV 0.5.1 の初回報告を待っています</div><small>日本時間・最後に届いた報告</small></details><script>
+<main><details id="server"><summary><span>サーバー状態</span><strong id="health" role="status">報告待ち</strong></summary><div id="detail" style="white-space:pre-line;font-size:13px;margin-top:6px">監視設定から Google ドライブに接続してください</div><small>日本時間・最終受信時点の情報</small></details><script>
 (()=>{
  const box=document.getElementById('server'),key='BookHunter.serverOpen';
  try{box.open=localStorage.getItem(key)==='1'}catch{}
  box.addEventListener('toggle',()=>{try{localStorage.setItem(key,box.open?'1':'0')}catch{}});
 })();
-</script><div class="line"><h1>通知履歴</h1><b id="count">未読 0</b></div>
+</script><details id="cloud"><summary>監視設定・書籍管理</summary>
+<label>Mobile 用クライアント ID<input id="cid" type="text" autocapitalize="none" spellcheck="false" placeholder="…apps.googleusercontent.com"></label>
+<button class="primary" id="connect">Google ドライブに接続</button>
+<button id="reload" hidden>状態を更新</button>
+<div id="sync" role="status">Windows で更新後に接続してください。</div>
+<fieldset id="edit" hidden>
+<div class="pair"><label>開始（日本時間）<input id="from" type="time"></label><label>終了<input id="until" type="time"></label>
+<label>巡回間隔（分）<input id="minutes" type="number" min="1" max="1440" inputmode="numeric"></label><label>定時報告<select id="hours"><option value="0">OFF</option></select></label></div>
+<small>開始時を起点に定時報告。ONの場合は終了時も通知します。入荷は常に通知します。</small>
+<label><input type="checkbox" id="alerts"> 異常を通知</label>
+<label><input type="checkbox" id="recovery"> 復旧を通知</label>
+<label><input type="checkbox" id="pickup"> 店舗受取表示の変更を通知</label>
+<h3>監視対象 <span id="qty"></span></h3>
+<div id="list6"></div>
+<label>中古商品URL または10桁の商品番号<input id="url6" type="text" placeholder="https://shopping.bookoff.co.jp/used/…"></label>
+<label>商品ページの書名（先頭一致）<input id="name6" type="text" maxlength="180"></label>
+<button id="add6">＋ 監視対象に追加</button>
+<div id="feedback" role="status"></div>
+<button class="primary" id="save6">変更を保存</button><button id="undo6">再読込</button>
+</fieldset></details>
+<div class="line"><h1>通知履歴</h1><b id="count">未読 0</b></div>
 <div id="status" role="status">通知設定を確認中…</div><div id="error" role="alert"></div>
 <nav><button>すべて</button><button>未読</button><button>本番</button><button>テスト</button></nav>
 <div class="line"><button id="readAll">すべて既読</button><button id="erase" class="danger">表示分を削除</button></div>
 <div id="feed"></div>
-<details id="books"><summary>監視対象の本</summary><p class="hint">一覧はこの端末専用です。SRVでの監視と通知には読み込み不要です。</p><div id="shelf"></div><label>一覧を更新（Books.json）<br><input id="loadBooks" style="max-width:100%" type="file" accept=".json,application/json"></label><div id="bookStatus" role="status"></div></details>
-<div class="hint">この端末で受信した最新500件を保存します。日時は受信時刻、価格と受取表示は通知時点の情報です。指定店舗での受取は注文画面でご確認ください。<br>BookHunter Mobile 0.5.2</div></main>
+<div class="hint">この端末で受信した最新500件を保存します。日時は受信時刻、価格と受取表示は通知時点の情報です。指定店舗での受取は注文画面でご確認ください。<br>BookHunter Mobile 0.6</div></main>
 <dialog id="panel"><div class="line"><h2>通知設定</h2><button id="close">閉じる</button></div><h3 id="state">初期設定</h3><p id="info">Safariの共有メニューでホーム画面に追加し、アイコンから開いてください。</p><button hidden id="start">通知を許可する</button><div hidden id="result"><p>登録情報は本人専用です。SRVの pair.cmd だけに貼り付けてください。</p><textarea readonly id="out"></textarea><button id="copy">登録情報をコピー</button></div></dialog>
-<script src="public.js"></script><script src="inbox.js?v=051"></script><script src="mobile.js?v=051"></script></body></html>
+<script src="public.js"></script><script src="inbox.js?v=051"></script><script src="mobile.js?v=060"></script><script src="drive.js?v=060"></script><script src="https://accounts.google.com/gsi/client" async></script></body></html>

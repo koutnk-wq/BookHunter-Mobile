@@ -88,39 +88,3 @@ async function boot(){
 }
 boot().catch(e=>tell("準備できません",e.message));
 
-const shelfKey="BookHunter-list-"+location.pathname;
-function renderBooks(list){
- const pairs=Object.entries(list);
- if(!pairs.length||pairs.length>100||pairs.some(([id,t])=>!inbox.link(id)||typeof t!=="string"||!t.trim()||t.length>240))throw Error();
- el("shelf").replaceChildren(...pairs.map(([id,title])=>{
-  const a=node("a",title+" ↗"); a.href=inbox.link(id);a.target="_blank";a.rel="noopener noreferrer";return a
- }));
- el("books").querySelector("summary").textContent="監視対象の本（端末の一覧 "+pairs.length+"冊）"
-}
-try{const prev=localStorage.getItem(shelfKey);if(prev)renderBooks(JSON.parse(prev))}catch{}
-el("loadBooks").onchange=async e=>{
- const file=e.target.files[0];if(!file)return;
- try{
-  if(file.size>100000)throw Error();
-  const list=JSON.parse(await file.text());renderBooks(list);
-  localStorage.setItem(shelfKey,JSON.stringify(list));
-  el("bookStatus").textContent="一覧を保存しました"
- }catch{el("bookStatus").textContent="保存できません。Books.json を確認してください。"}
- e.target.value="";
-};
-
-async function renderServer(){
- const label=document.getElementById('health'),detail=document.getElementById('detail');
- const fmt=n=>n?new Date(n+32400000).toISOString().slice(5,16).replace('T',' ').replace('-','/'):'未確認';
- try{
- const m=await serverData();if(!m)return;
- const late=m.expected&&Date.now()>m.expected+300000;
- label.textContent=late?'報告遅延・稼働未確認':m.kind==='正常'?'巡回成功':m.kind;
- label.style.color=late||m.bad?'#a04720':'#08675f';
- detail.textContent=['報告 '+fmt(m.at)+'  '+m.kind+' '+(m.reason||''),m.checked?'直近の取得 '+fmt(m.checked)+'　'+m.count+'/7冊':'更新後の巡回記録なし','全件取得成功 '+fmt(m.success),m.expected?'次回報告予定 '+fmt(m.expected):'',m.due?'次回巡回予定 '+fmt(m.due):'次回予定なし',late?'予定から5分以上報告なし。PC・通信・通知設定を確認してください。':''].filter(Boolean).join('\n');
- }catch{label.textContent='状態を読み込めません'}
-}
-navigator.serviceWorker?.addEventListener('message',renderServer);
-window.addEventListener('pageshow',renderServer);
-document.addEventListener('visibilitychange',renderServer);
-setInterval(renderServer,30000);renderServer();
