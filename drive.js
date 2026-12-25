@@ -29,6 +29,44 @@ async function find(name,parent='root'){
  return r.files[0].id
 }
 const read=id=>api('drive/v3/files/'+encodeURIComponent(id)+'?alt=media');
+function judge(cap,stock,amount,pickup){
+ if(!Number.isSafeInteger(cap)||cap<1||cap>9999999)return '通知のみ';
+ if(stock==='在庫なし')return '在庫待ち';
+ if(stock!=='在庫あり'||!/^[1-9][0-9]*$/.test(String(amount))||!Number.isSafeInteger(Number(amount)))return '判定保留';
+ if(Number(amount)>cap)return '上限超過・通知のみ';
+ if(pickup!=='店舗受取可の表示あり')return '店舗受取を要確認・通知のみ';
+ return '条件一致（模擬）'
+}
+const opened=new Set();
+function rules(b,status,title){
+ const box=node('details','','rule'),summary=node('summary','');
+ box.open=opened.has(b.id);
+ box.ontoggle=()=>{if(box.isConnected){if(box.open)opened.add(b.id);else opened.delete(b.id)}};
+ const cap=b.simMaxYen;
+ const active=Number.isSafeInteger(cap)&&cap>0&&cap<=9999999;
+ const result=!b.on?'監視停止中':!active?'通知のみ':!status?'初回巡回待ち':judge(cap,...status);
+ summary.append(node('span',active?'上限 '+cap.toLocaleString('ja-JP')+'円':'購入条件'),node('strong',result,result.startsWith('条件一致')?'match':''));
+ box.append(summary);
+ if(b.on&&status&&last?.checked)box.append(node('small','判定元　'+fmt(last.checked)+' の巡回記録（日本時間）'));
+ box.append(action(active?'上限を変更':'上限価格を設定',()=>{
+ const raw=prompt(title+'\n商品価格の上限（円・整数）を入力してください。注文は行いません。',active?String(cap):'');
+ if(raw===null)return;
+ const val=raw.normalize('NFKC').trim();
+ if(!/^[1-9][0-9]{0,6}$/.test(val))return alert('1〜9999999の整数を入力してください。');
+ b.simMaxYen=Number(val);opened.add(b.id);change();draw()
+ }));
+ if(active){
+ box.append(action('通知のみに戻す',()=>{delete b.simMaxYen;change();draw()}));
+ const demo=node('div','','examples');
+ demo.append(node('strong','仮の在庫・価格で試算'));
+ for(const [price,pick] of [[cap,true],[cap+1,true],[cap,false]]){
+ const label=price.toLocaleString('ja-JP')+'円・受取'+(pick?'可':'不明');
+ demo.append(node('small',label+' → '+judge(cap,'在庫あり',price,pick?'店舗受取可の表示あり':'未判定')))
+ }
+ box.append(demo)
+ }
+ return box
+}
 function draw(){
  const list=$('list6');list.replaceChildren();
  $('qty').textContent=cfg.books.filter(b=>b.on).length+' / '+cfg.books.length+'冊';
@@ -41,10 +79,10 @@ function draw(){
  
  ...(!b.auto?[action('書名',()=>{const name=prompt('商品ページの書名（先頭一致）',b.name)?.trim();if(name&&name.length<=180){b.name=name;change();draw()}})]:[]),
  action('削除',()=>{if(confirm(title+' を監視一覧から削除しますか？')){cfg.books.splice(i,1);change();draw()}},'danger'));
- list.append(row)
+ row.append(rules(b,status,title));list.append(row)
  })
 }
-function change(){dirty=true;msg('変更は未保存です。');info('編集中')}
+function change(){dirty=true;msg('変更は未保存です。');info('編集中・一覧の下で変更を保存してください')}
 $('edit').oninput=e=>{if(!['url6'].includes(e.target.id))change()};
 $('add6').onclick=()=>{
  const id=$('url6').value.trim().match(/^(?:https:\/\/shopping\.bookoff\.co\.jp\/used\/)?([0-9]{10})\/?(?:[?#].*)?$/)?.[1];

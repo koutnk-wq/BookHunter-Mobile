@@ -25,6 +25,13 @@
 #cloud .clock span{grid-area:1/1;display:grid;place-items:center;height:38px;font:16px system-ui;border:1px solid #b5ccc6;border-radius:9px}
 #cloud .clock:focus-within span{outline:2px solid #08675f}
 @media(max-width:350px){#cloud .pair select{font-size:14px;padding:0 12px}}
+#cloud .simnote,#cloud .examples{font-size:13px;background:#fff3df;color:#684318;padding:12px;border-radius:10px;margin:8px 0 14px}
+#cloud .rule{background:#f1f6f3;border-radius:10px;margin:2px 0 14px;padding:0 10px}
+#cloud .rule summary{display:flex;align-items:center;flex-wrap:wrap;gap:4px;font-size:13px;min-height:44px;padding:8px 0}
+.rule summary::-webkit-details-marker{display:none}
+.rule summary:before{content:'▸';color:#08675f}.rule[open] summary:before{content:'▾'}
+.rule summary strong{margin-left:auto;color:#516663}.rule summary .match{color:#07675f}
+#cloud .rule[open]{padding-bottom:8px}#cloud .examples small{font-size:13px;color:inherit}
 </style></head><body>
 <header><div class="bar"><div class="brand"><img src="icon.png" width="38" alt="">BookHunter</div><button id="settings">通知設定</button></div></header>
 <main><details id="server"><summary><span>サーバー状態</span><strong id="health" role="status">報告待ち</strong></summary><div id="detail" style="white-space:pre-line;font-size:13px;margin-top:6px">監視設定から Google ドライブに接続してください</div><small>日本時間・最終受信時点の情報</small></details><script>
@@ -46,6 +53,7 @@
 <label><input type="checkbox" id="recovery"> 復旧を通知</label>
 <label><input type="checkbox" id="pickup"> 店舗受取表示の変更を通知</label>
 <h3>監視対象 <span id="qty"></span></h3>
+<aside class="simnote"><b>購入条件の模擬判定</b><br>各本の「購入条件」で商品価格の上限を設定し、一覧下の「変更を保存」を押してください。<br>直近の巡回で在庫があり、上限以下で店舗受取可の表示があれば条件一致です。指定店舗の可否は未確認です。注文や通知の変更は行いません。</aside>
 <div id="list6"></div>
 <label>中古商品URL または10桁の商品番号<input id="url6" type="text" placeholder="https://shopping.bookoff.co.jp/used/…"></label>
 <small>書名・価格・在庫は保存後、次の巡回で自動取得します。</small>
@@ -58,9 +66,9 @@
 <nav><button>すべて</button><button>未読</button><button>本番</button><button>テスト</button></nav>
 <div class="line"><button id="readAll">すべて既読</button><button id="erase" class="danger">表示分を削除</button></div>
 <div id="feed"></div>
-<div class="hint">この端末で受信した最新500件を保存します。日時は受信時刻、価格と受取表示は通知時点の情報です。指定店舗での受取は注文画面でご確認ください。<br>BookHunter Mobile 0.6.2</div></main>
+<div class="hint">この端末で受信した最新500件を保存します。日時は受信時刻、価格と受取表示は通知時点の情報です。指定店舗での受取は注文画面でご確認ください。<br>BookHunter Mobile 0.7</div></main>
 <dialog id="panel"><div class="line"><h2>通知設定</h2><button id="close">閉じる</button></div><h3 id="state">初期設定</h3><p id="info">Safariの共有メニューでホーム画面に追加し、アイコンから開いてください。</p><button hidden id="start">通知を許可する</button><div hidden id="result"><p>登録情報は本人専用です。SRVの pair.cmd だけに貼り付けてください。</p><textarea readonly id="out"></textarea><button id="copy">登録情報をコピー</button></div></dialog>
-<script src="public.js"></script><script src="inbox.js?v=051"></script><script src="mobile.js?v=060"></script><script src="drive.js?v=062"></script><script src="https://accounts.google.com/gsi/client" async></script><script>
+<script src="public.js"></script><script src="inbox.js?v=051"></script><script src="mobile.js?v=060"></script><script src="drive.js?v=070"></script><script src="https://accounts.google.com/gsi/client" async></script><script>
 for(const el of document.querySelectorAll('.clock input')){
  const update=()=>el.nextElementSibling.textContent=el.value||'--:--';
  const desc=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value');
