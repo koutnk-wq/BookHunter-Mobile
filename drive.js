@@ -16,11 +16,31 @@ async function show(){
  $('detail').textContent=['最終報告 '+fmt(d.at)+' '+d.kind,d.offline?'設定を取得できず前回設定を使用中':'',d.reason,d.checked?'巡回 '+fmt(d.checked)+'　'+d.count+'/'+(d.lastTotal??d.total??7)+'冊':'巡回記録なし','全件取得成功 '+fmt(d.success),d.due?'報告時の次回予定 '+fmt(d.due):'',late?'5分以上更新なし。Driveに再接続して確認してください。':''].filter(Boolean).join('\n')
 }
 show();navigator.serviceWorker?.addEventListener('message',show);
+let authorizing=false,authSeq=0;
+function valid(){return !!token&&Date.now()<expires}
+function badge(){
+ $('connect').textContent=valid()?'Driveの状態を再確認':expires?'Google ドライブに再接続':'Google ドライブに接続';
+ $('connection').textContent=valid()?'認証有効・残り約'+Math.ceil((expires-Date.now())/60000)+'分':expires?'認証期限切れ。再接続してください。':'未接続';
+}
+function expired(){token='';expires=1;badge();return Error('認証期限切れ。再接続してください。')}
 async function api(path,opt={}){
- if(!token||Date.now()>expires)throw Error('再接続してください');
- const r=await fetch('https://www.googleapis.com/'+path,{...opt,cache:'no-store',headers:{Authorization:'Bearer '+token,...opt.headers},signal:AbortSignal.timeout(18000)});
- if(!r.ok)throw Error(r.status===401?'認証期限切れ。再接続してください':'Drive エラー '+r.status);
- return r.json()
+ const reading=!opt.method||opt.method==='GET';
+ for(let i=0;i<3;i++){
+  if(!valid())throw expired();
+  let r;
+  try{
+   r=await fetch('https://www.googleapis.com/'+path,{...opt,cache:'no-store',headers:{Authorization:'Bearer '+token,...opt.headers},signal:AbortSignal.timeout(18000)});
+   if(r.ok)return await r.json()
+  }catch(e){
+   if(!reading)throw Error('保存結果が不明です。再読込して確認してください。');
+   if(i===2||navigator.onLine===false)throw Error('通信中断。接続が戻ったら状態を更新してください。');
+   r=null
+  }
+  if(r?.status===401)throw expired();
+  if(r&&(!reading||i===2||![408,429,500,502,503,504].includes(r.status)))throw Error('Drive エラー '+r.status);
+  info('通信を再試行中（'+(i+1)+'/2）');
+  await new Promise(resolve=>setTimeout(resolve,1000*(i+1)))
+ }
 }
 async function find(name,parent='root'){
  if(!/^[\w-]+$/.test(parent))throw Error('IDエラー');
@@ -100,7 +120,7 @@ async function status(){
  last=await read(files.status);
  try{localStorage.setItem(key+'last',JSON.stringify(last))}catch{}
  await show();
- if(!dirty)info((last.rev===rev?'Windows 反映済み':'Windows 反映待ち')+' ｜ '+fmt(last.at));
+ if(dirty)info('編集中・変更は未保存です');else info((last.rev===rev?'Windows 反映済み':'Windows 反映待ち')+' ｜ '+fmt(last.at));
  if(!dirty&&cfg)draw()
 }
 async function fill(){
@@ -112,30 +132,52 @@ async function fill(){
  msg('');draw();await status()
 }
 async function run(fn){
- if(busy)return;
+ if(busy||authorizing)return;
  busy=true;$('edit').disabled=true;
  try{await fn()}catch(e){const x='同期未確認　'+e.message;info(x);msg(x)}
  finally{busy=false;$('edit').disabled=false}
 }
-$('connect').onclick=()=>{
- if(busy||dirty&&!confirm('未保存の変更を破棄して接続し直しますか？'))return;
+async function resume(){
+ const folder=await find('BookHunter');
+ const next={cfg:await find('Settings.json',folder),status:await find('Status.json',folder)};
+ if(files&&files.cfg!==next.cfg){
+  token='';expires=1;badge();
+  throw Error('接続先が異なります。元のアカウントを選び直してください。')
+ }
+ files=next;
+ if(dirty){
+  if((await read(files.cfg)).rev!==rev)throw Error('別画面で設定が変更されています。編集内容を確認してください。');
+  await status();info('再接続済み・変更は未保存です');msg('内容を確認して変更を保存してください。')
+ }else await fill()
+}
+function connect(choose=false){
+ if(busy||authorizing)return;
+ if(valid()&&!choose)return run(cfg&&files?status:resume);
  const id=$('cid').value.trim();
  if(!/^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$/.test(id))return info('Mobile 用のクライアント ID を入力してください');
- if(!window.google?.accounts?.oauth2)return info('Google認証を読み込めません。Safariで開き直してください。');
- info('Googleの認証を待っています');
- token='';files=null;$('edit').hidden=true;$('reload').hidden=true;
+ if(!window.google?.accounts?.oauth2)return info('Google認証を読み込めません。通信状態を確認してください。');
+ const n=++authSeq;
+ authorizing=true;info('Googleの認証を待っています');
+ const timer=setTimeout(()=>end('認証待ちが終了しました。もう一度接続してください。'),120000);
+ function end(message){
+  if(n!==authSeq||!authorizing)return false;
+  clearTimeout(timer);authorizing=false;if(message)info(message);return true
+ }
+ try{
  google.accounts.oauth2.initTokenClient({client_id:id,scope:'https://www.googleapis.com/auth/drive.file',include_granted_scopes:false,
- error_callback:()=>info('Safariでこのページを直接開いてください。'),
- callback:a=>run(async()=>{
- if(!a.access_token)throw Error('Googleアカウントを確認してください');
- token=a.access_token;expires=Date.now()+(Number(a.expires_in||3600)-30)*1000;
- try{localStorage.setItem(key+'id',id)}catch{}
- const folder=await find('BookHunter');
- files={cfg:await find('Settings.json',folder),status:await find('Status.json',folder)};
- await fill()
- })}).requestAccessToken({prompt:'select_account'})
-};
-$('reload').onclick=()=>run(status);
+ error_callback:()=>end('認証が中断されました。もう一度接続してください。'),
+ callback:a=>{
+  if(!end())return;
+  if(!a.access_token)return info('アカウントを選び直してください。');
+  token=a.access_token;expires=Date.now()+(Number(a.expires_in||3600)-30)*1000;badge();
+  try{localStorage.setItem(key+'id',id)}catch{}
+  run(resume)
+ }}).requestAccessToken({prompt:choose?'select_account':''})
+ }catch{end('認証を開始できません。もう一度接続してください。')}
+}
+$('connect').onclick=()=>connect();
+$('choose').onclick=()=>connect(true);
+$('reload').onclick=()=>valid()?run(status):connect();
 $('undo6').onclick=()=>{if(!dirty||confirm('未保存の変更を破棄しますか？'))run(fill)};
 $('run8').onclick=()=>{if(!busy)$('save6').click()};
 $('save6').onclick=()=>run(async()=>{
@@ -151,6 +193,7 @@ $('save6').onclick=()=>run(async()=>{
  if((await read(files.cfg)).rev!==next.rev)throw Error('保存結果を確認できません。再読込してください。');
  cfg=next;rev=next.rev;dirty=false;info('Windows 反映待ち');msg('Drive に保存しました。上部で反映状況を確認できます。');draw()
 });
-function check(){show();if(files&&token&&!document.hidden&&!busy)run(status)}
+function check(){show();badge();if(files&&cfg&&valid()&&!document.hidden&&!busy&&!authorizing)run(status)}
+badge();window.addEventListener('online',check);
 setInterval(check,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()})
 })();
