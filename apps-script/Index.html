@@ -1,0 +1,214 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BookHunter Mobile</title><meta name="theme-color" content="#102e37">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f5ef;color:#102e37;font:15px/1.6 system-ui,sans-serif}header{background:#102e37;color:white}main,.bar{max-width:590px;margin:auto;padding:18px}.bar,.line,nav,footer{display:flex;align-items:center;justify-content:space-between;gap:8px}.bar{padding:13px 18px}.brand{font-size:21px;font-weight:750;letter-spacing:-.7px;display:flex;align-items:center;gap:6px}button,a{font:inherit;cursor:pointer;color:#08675f;text-decoration:none;font-weight:600}button{border:0;background:none;padding:9px 6px;font-size:14px;min-height:42px}button:disabled{opacity:.45}header button{color:#fcdbad}h1{font-size:26px;letter-spacing:-1px;margin:3px 0}#count{background:#ffd8ae;color:#743709;font-size:13px;padding:4px 10px;border-radius:20px}nav{background:#e3e8e4;border-radius:14px;padding:4px;gap:2px;margin:14px 0 4px}nav button{flex:1;color:#455e60;border-radius:11px}button[aria-pressed=true]{background:white;color:#123e3e;box-shadow:0 2px 5px #102e3712}article{border-radius:16px;padding:15px 16px 5px;background:white;border:1px solid #dbe3df;margin-bottom:12px}article.unread{border-left:4px solid #148575}article h2{font-size:18px;line-height:1.45;margin:10px 0 6px}article p{font-weight:600;margin:0 0 12px}small,time,.hint{font-size:12px;color:#536966}strong{font-size:13px;color:#006857}.test{color:#7048a0}.warn,.danger{color:#a04720}footer{border-top:1px solid #edf0ec}footer a{font-size:14px;padding:9px 0}footer button{font-size:13px}.empty{text-align:center;padding:40px 10px 50px;background:white;border-radius:18px}.empty img{border-radius:14px}.empty h2{font-size:18px}dialog{border:none;border-radius:20px;width:min(92%,500px);color:inherit;padding:20px}dialog::backdrop{background:#122f38a8}dialog h2{margin:0}textarea{width:100%;font-size:16px}#status{font-size:13px;color:#526664}.hint{margin-top:18px}#error{color:#a04720}#books a{display:block;padding:10px 0}summary{padding:12px 0;font-weight:bold}#result{overflow-wrap:anywhere}
+#server{background:white;border-radius:16px;padding:0 14px;margin-bottom:16px}
+#server[open]{padding-bottom:14px}
+#server summary{display:flex;align-items:center;gap:6px;cursor:pointer;min-height:48px;list-style:none}
+#server summary::-webkit-details-marker{display:none}
+#server summary:before{content:"▶";font-size:12px}
+#server[open] summary:before{content:"▼"}
+#server summary span{white-space:nowrap}
+#health{margin-left:auto;text-align:right}
+#cloud{background:white;padding:0 14px;border-radius:16px;margin-bottom:14px}#cloud summary{cursor:pointer}#cloud label{display:block;font-size:14px;padding:6px 0}#cloud input:not([type=checkbox]),#cloud select{display:block;width:100%;max-width:100%;min-width:0;padding:8px;border:1px solid #b5ccc6;border-radius:9px;font:16px system-ui;background:white;color:#102e37;margin-top:4px;height:43px}#cloud fieldset{border:none;margin:0;padding:0;min-width:0}#cloud .primary{background:#07675f;color:white;border-radius:10px;padding:10px 13px;margin:7px 0}#cloud .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#cloud input[type=checkbox]{accent-color:#07675f;width:18px;height:18px;vertical-align:middle}#sync,#feedback{font-size:14px;font-weight:bold;padding:9px 0;color:#97501e}#list6 section{border-top:1px solid #dde8e6;padding-top:12px;overflow-wrap:anywhere}#list6 small{display:block}#list6 button{font-size:14px}#list6 a{font-size:15px}
+
+#cloud .pair{gap:6px 12px}
+#cloud .pair label{min-width:0;padding:3px 0;text-align:center}
+#cloud .pair input:not([type=checkbox]),#cloud .pair select{
+ -webkit-appearance:none;appearance:none;box-sizing:border-box;
+ min-width:0;max-width:100%;width:100%;height:38px;min-height:0;
+ padding:0 4px;line-height:36px;text-align:center;text-align-last:center;margin:3px 0 0}
+#cloud .pair input::-webkit-date-and-time-value{margin:0 auto;text-align:center;line-height:36px}
+#cloud .pair input::-webkit-inner-spin-button{display:none}
+#cloud .pair select{padding:0 16px;background:linear-gradient(45deg,transparent 50%,#08675f 50%) right 12px center/5px 5px no-repeat,linear-gradient(135deg,#08675f 50%,transparent 50%) right 7px center/5px 5px no-repeat}
+#cloud .clock{display:grid;position:relative;min-width:0;margin-top:3px}
+#cloud .clock input[type=time]{grid-area:1/1;opacity:0;margin:0;position:absolute;inset:0;height:100%;width:100%;z-index:1}
+#cloud .clock span{grid-area:1/1;display:grid;place-items:center;height:38px;font:16px system-ui;border:1px solid #b5ccc6;border-radius:9px}
+#cloud .clock:focus-within span{outline:2px solid #08675f}
+@media(max-width:350px){#cloud .pair select{font-size:14px;padding:0 12px}}
+#cloud .simnote,#cloud .examples{font-size:13px;background:#fff3df;color:#684318;padding:12px;border-radius:10px;margin:8px 0 14px}
+#cloud .rule{background:#f1f6f3;border-radius:10px;margin:2px 0 14px;padding:0 10px}
+#cloud .rule summary{display:flex;align-items:center;flex-wrap:wrap;gap:4px;font-size:13px;min-height:44px;padding:8px 0}
+.rule summary::-webkit-details-marker{display:none}
+.rule summary:before{content:'▸';color:#08675f}.rule[open] summary:before{content:'▾'}
+.rule summary strong{margin-left:auto;color:#516663}.rule summary .match{color:#07675f}
+#cloud .rule[open]{padding-bottom:8px}#cloud .examples small{font-size:13px;color:inherit}
+.trial8{padding:14px;border-radius:14px;background:#edf5f2;margin:10px 0}.trial8 small{display:block;margin:6px 0}#login8,#out8{font-size:14px;font-weight:bold;color:#08675f;overflow-wrap:anywhere}#out8{margin:8px 0}
+</style></head><body>
+<header><div class="bar"><b>BookHunter　Mobile 0.8.2</b> 本人専用</div></header>
+<main><details id="server" open><summary><span>サーバー状態</span><strong id="health" role="status">報告待ち</strong></summary><div id="detail" style="white-space:pre-line;font-size:13px;margin-top:6px">読み込み中</div><small>日本時間・最終受信時点の情報</small></details>
+<details id="cloud" open><summary>監視設定・書籍管理</summary>
+<button id="reload">状態を更新</button>
+<div id="sync" role="status">Driveから読込中…</div>
+<fieldset id="edit" hidden>
+<div class="pair"><label>開始（日本時間）<span class="clock"><input id="from" type="time"><span aria-hidden="true">--:--</span></span></label><label>終了<span class="clock"><input id="until" type="time"><span aria-hidden="true">--:--</span></span></label>
+<label>巡回間隔（分）<input id="minutes" type="number" min="1" max="1440" inputmode="numeric"></label><label>定時報告<select id="hours"><option value="0">OFF</option></select></label></div>
+<small>開始時を起点に定時報告。ONの場合は終了時も通知します。入荷は常に通知します。</small>
+<label><input type="checkbox" id="alerts"> 異常を通知</label>
+<label><input type="checkbox" id="recovery"> 復旧を通知</label>
+<label><input type="checkbox" id="pickup"> 店舗受取表示の変更を通知</label>
+<section class="trial8">
+<b>購入手続きの模擬試験</b>
+<small>注文・カート操作・通知送信はありません。試験では指定店舗での受取、店頭払い、対象の本1冊を基本条件とします。</small>
+<div id="login8">ログイン記録なし</div>
+<label>仮の状況<select id="case8"><option value="">試験なし</option>
+<option value="ok">すべての条件が一致</option><option value="login">ログイン切れ</option><option value="otp">2段階認証要求</option><option value="store">指定店舗不一致</option><option value="pay">店頭払い不可</option><option value="cart">商品・数量の不一致</option><option value="sold">売り切れ</option><option value="retry">3回目で成功</option><option value="limit">通信失敗が続く</option><option value="unknown">注文結果も履歴も不明</option><option value="history">履歴で成立確認</option><option value="dup">重複注文を検知</option></select></label>
+<button id="run8" class="primary" type="button">設定を保存して模擬試験</button>
+<small>書籍・監視条件の変更も一緒に保存します。実際の在庫とは独立した試験です。</small>
+<p id="out8" role="status"></p></section>
+<h3>監視対象 <span id="qty"></span></h3>
+<aside class="simnote"><b>購入条件の模擬判定</b><br>各本の「購入条件」で商品価格の上限を設定し、一覧下の「変更を保存」を押してください。<br>直近の巡回で在庫があり、上限以下で店舗受取可の表示があれば条件一致です。指定店舗の可否は未確認です。注文や通知の変更は行いません。</aside>
+<div id="list6"></div>
+<label>中古商品URL または10桁の商品番号<input id="url6" type="text" placeholder="https://shopping.bookoff.co.jp/used/…"></label>
+<small>書名・価格・在庫は保存後、次の巡回で自動取得します。</small>
+<button id="add6">＋ 監視対象に追加</button>
+<div id="feedback" role="status"></div>
+<button class="primary" id="save6">変更を保存</button><button id="undo6">再読込</button>
+</fieldset></details>
+</main><script>
+function node(tag,str,cls=''){
+ const n=document.createElement(tag);n.textContent=str;n.className=cls;return n
+}
+function action(label,fn,cls){
+ const b=node('button',label,cls);b.onclick=fn;return b
+}
+const inbox={link:id=>'https://shopping.bookoff.co.jp/used/'+encodeURIComponent(id)};
+(()=>{
+const $=id=>document.getElementById(id);
+let cfg,last,dirty=false,busy=false,rev,fileId;
+function call(method,...args){
+ return new Promise((resolve,reject)=>{
+  const timeout=setTimeout(()=>reject(Error('通信時間超過。保存時は結果を再読込で確認してください。')),30000);
+  google.script.run.withSuccessHandler(x=>{clearTimeout(timeout);resolve(x)})
+   .withFailureHandler(e=>{clearTimeout(timeout);reject(Error(e.message+'　必要ならSafariで開き直してください。'))})[method](...args)
+ })
+}
+const fmt=n=>n?new Date(n+32400000).toISOString().slice(5,16).replace('T',' ').replace('-','/'):'未確認';
+const info=x=>$('sync').textContent=x;
+const msg=x=>$('feedback').textContent=x;
+const names=['alerts','recovery','pickup'];
+for(let i=1;i<=24;i++)$('hours').add(new Option(i+'時間ごと',i));
+
+async function show(){
+ const d=last;if(!d)return;
+const late=!!d.at&&Date.now()-d.at>300000;
+ $('health').textContent=late?'更新遅延・稼働未確認':d.offline?'Drive読込異常':d.kind==='正常'?'巡回成功':d.kind;
+ $('health').style.color=late||d.offline||d.bad||!['正常','時間外','待機'].includes(d.kind)?'#a04720':'#08675f';
+ $('detail').textContent=['最終報告 '+fmt(d.at)+' '+d.kind,d.offline?'設定を取得できず前回設定を使用中':'',d.reason,d.checked?'巡回 '+fmt(d.checked)+'　'+d.count+'/'+(d.lastTotal??d.total??7)+'冊':'巡回記録なし','全件取得成功 '+fmt(d.success),d.due?'報告時の次回予定 '+fmt(d.due):'',late?'5分以上更新なし。状態を更新して確認してください。':''].filter(Boolean).join('\n')
+}
+function judge(cap,stock,amount,pickup){
+ if(!Number.isSafeInteger(cap)||cap<1||cap>9999999)return '通知のみ';
+ if(stock==='在庫なし')return '在庫待ち';
+ if(stock!=='在庫あり'||!/^[1-9][0-9]*$/.test(String(amount))||!Number.isSafeInteger(Number(amount)))return '判定保留';
+ if(Number(amount)>cap)return '上限超過・通知のみ';
+ if(pickup!=='店舗受取可の表示あり')return '店舗受取を要確認・通知のみ';
+ return '条件一致（模擬）'
+}
+const opened=new Set();
+function rules(b,status,title){
+ const box=node('details','','rule'),summary=node('summary','');
+ box.open=opened.has(b.id);
+ box.ontoggle=()=>{if(box.isConnected){if(box.open)opened.add(b.id);else opened.delete(b.id)}};
+ const cap=b.simMaxYen;
+ const active=Number.isSafeInteger(cap)&&cap>0&&cap<=9999999;
+ const result=!b.on?'監視停止中':!active?'通知のみ':!status?'初回巡回待ち':judge(cap,...status);
+ summary.append(node('span',active?'上限 '+cap.toLocaleString('ja-JP')+'円':'購入条件'),node('strong',result,result.startsWith('条件一致')?'match':''));
+ box.append(summary);
+ if(b.on&&status&&last?.checked)box.append(node('small','判定元　'+fmt(last.checked)+' の巡回記録（日本時間）'));
+ box.append(action(active?'上限を変更':'上限価格を設定',()=>{
+ const raw=prompt(title+'\n商品価格の上限（円・整数）を入力してください。注文は行いません。',active?String(cap):'');
+ if(raw===null)return;
+ const val=raw.normalize('NFKC').trim();
+ if(!/^[1-9][0-9]{0,6}$/.test(val))return alert('1〜9999999の整数を入力してください。');
+ b.simMaxYen=Number(val);opened.add(b.id);change();draw()
+ }));
+ if(active){
+ box.append(action('通知のみに戻す',()=>{delete b.simMaxYen;change();draw()}));
+ const demo=node('div','','examples');
+ demo.append(node('strong','仮の在庫・価格で試算'));
+ for(const [price,pick] of [[cap,true],[cap+1,true],[cap,false]]){
+ const label=price.toLocaleString('ja-JP')+'円・受取'+(pick?'可':'不明');
+ demo.append(node('small',label+' → '+judge(cap,'在庫あり',price,pick?'店舗受取可の表示あり':'未判定')))
+ }
+ box.append(demo)
+ }
+ if(active&&b.on)box.append(node('small','Windows 判定　'+(dirty?'保存後の巡回待ち':last?.scanRev===rev?(last.results?.[b.id]||'未確認'):'次回巡回待ち')));
+ return box
+}
+function draw(){
+ const note=last?.loginNote;
+ $('login8').textContent='Edge 手動確認履歴　'+(note?.at?fmt(note.at)+' '+note.label:'未記録')+'（現在の状態は未確認）';
+ $('out8').textContent=last?.version!=='0.8'?'Windows 0.8 の報告待ち':dirty?'変更は未保存です':last.rev!==rev?'Windows 反映待ち':'Windows 模擬結果　'+last.exercise;
+ const list=$('list6');list.replaceChildren();
+ $('qty').textContent=cfg.books.filter(b=>b.on).length+' / '+cfg.books.length+'冊';
+ cfg.books.forEach((b,i)=>{
+ const title=(b.auto&&last?.names?.[b.id])||b.name;
+ const row=node('section',''),a=node('a',title+' ↗');a.href=inbox.link(b.id);a.target='_blank';a.rel='noopener noreferrer';
+ const status=last?.rows?.[b.id];
+ row.append(a,node('small',b.on?(status?status.slice(0,3).map((x,i)=>i===1?(x?x+'円':''):x).filter(Boolean).join('・'):'初回巡回待ち'):'一時停止中'),
+ action(b.on?'一時停止に変更する':'監視を再開する',()=>{b.on=!b.on;change();draw()}),
+ 
+ ...(!b.auto?[action('書名',()=>{const name=prompt('商品ページの書名（先頭一致）',b.name)?.trim();if(name&&name.length<=180){b.name=name;change();draw()}})]:[]),
+ action('削除',()=>{if(confirm(title+' を監視一覧から削除しますか？')){cfg.books.splice(i,1);change();draw()}},'danger'));
+ row.append(rules(b,status,title));list.append(row)
+ })
+}
+function change(){dirty=true;msg('変更は未保存です。');info('編集中・変更を保存してください');$('out8').textContent='未保存・試験結果待ち'}
+$('edit').oninput=e=>{if(!['url6'].includes(e.target.id))change()};
+$('add6').onclick=()=>{
+ const id=$('url6').value.trim().match(/^(?:https:\/\/shopping\.bookoff\.co\.jp\/used\/)?([0-9]{10})\/?(?:[?#].*)?$/)?.[1];
+ if(!id)return msg('中古商品URLまたは10桁の商品番号を入力してください。');
+ if(cfg.books.some(b=>b.id===id))return msg('この商品は登録済みです。');
+ if(cfg.books.length>=100)return msg('登録上限は100冊です。');
+ if(!['0.6.2','0.8'].includes(last?.version))return msg('Windowsを0.6.2に更新後、状態を更新してください。');
+ cfg.books.push({id,name:'商品番号 '+id,auto:true,on:true});$('url6').value='';change();draw()
+};
+async function status(){
+
+ last=await call('loadStatus');
+ await show();
+ if(dirty)info('編集中・変更は未保存です');else info((last.rev===rev?'Windows 反映済み':'Windows 反映待ち')+' ｜ '+fmt(last.at));
+ if(!dirty&&cfg)draw()
+}
+async function fill(){
+
+ const response=await call('loadConfig');
+ const d=response.data;fileId=response.id;
+ if(!Array.isArray(d.books)||!d.rev)throw Error('設定形式エラー');
+ cfg=d;rev=d.rev;dirty=false;$('case8').value=d.exercise08||'';
+ $('from').value=d.start;$('until').value=d.end;$('minutes').value=d.minutes;$('hours').value=d.hours;
+ names.forEach(k=>$(k).checked=d[k]);$('edit').hidden=false;$('reload').hidden=false;
+ msg('');draw();await status()
+}
+async function run(fn){
+ if(busy)return;
+ busy=true;$('edit').disabled=true;
+ try{await fn()}catch(e){const x='同期未確認　'+e.message;info(x);msg(x)}
+ finally{busy=false;$('edit').disabled=false}
+}
+
+$('reload').onclick=()=>run(cfg?status:fill);
+$('undo6').onclick=()=>{if(!dirty||confirm('未保存の変更を破棄しますか？'))run(fill)};
+$('run8').onclick=()=>{if(!busy)$('save6').click()};
+$('save6').onclick=()=>run(async()=>{
+ const start=$('from').value,end=$('until').value,minutes=Number($('minutes').value),hours=Number($('hours').value);
+ if($('url6').value)return msg('先に「監視対象に追加」を押すか入力を消してください。');
+ if(!start||!end||start>=end||!Number.isInteger(minutes)||minutes<1||minutes>1440)return msg('開始・終了時刻と1〜1440分の間隔を確認してください。');
+ if(cfg.books.some(b=>/^[=+@-]|[\p{C}]/u.test(b.name)))return msg('書名の記号や制御文字を確認してください。');
+ if(cfg.books.filter(b=>b.on).length>minutes*10)return msg('巡回間隔を延ばしてください。1分あたり最大10冊です。');
+ const next={...cfg,exercise08:$('case8').value,start,end,minutes,hours};
+ names.forEach(k=>next[k]=$(k).checked);
+
+ next.rev=await call('saveConfig',fileId,rev,next);
+ cfg=next;rev=next.rev;dirty=false;info('Windows 反映待ち');msg('Drive に保存しました。上部で反映状況を確認できます。');draw()
+});
+
+function check(){if(!document.hidden)run(cfg?status:fill)}
+document.addEventListener('visibilitychange',check);setInterval(check,60000);check();
+})();
+for(const el of document.querySelectorAll('.clock input')){
+ const update=()=>el.nextElementSibling.textContent=el.value||'--:--';
+ const desc=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value');
+ Object.defineProperty(el,'value',{configurable:true,get(){return desc.get.call(this)},set(v){desc.set.call(this,v);update()}});
+ el.addEventListener('input',update);el.addEventListener('change',update);update()
+}
+</script></body></html>
