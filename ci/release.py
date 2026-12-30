@@ -1,4 +1,5 @@
 """Only update an existing private, versioned BookHunter web app."""
+import time
 import json, os, re, sys, urllib.request as http
 from pathlib import Path
 from urllib.parse import urlencode
@@ -22,6 +23,8 @@ def sync(api, sid, did, publish):
     cfg,url = target()
     old = cfg['versionNumber']
     print('Existing version',old)
+    if os.getenv('GITHUB_ACTIONS') and api.__module__==__name__:
+        print('Canonical URL:',url=='https://script.google.com/macros/s/'+did+'/exec')
     def files(v=None):
         raw = api('/content'+('' if v is None else '?versionNumber='+str(v)))['files']
         kinds = {'JSON':'appsscript','HTML':'Index','SERVER_JS':None}
@@ -54,8 +57,14 @@ def sync(api, sid, did, publish):
     v = api('/versions','POST',{'description':label})['versionNumber']
     require(canonical(files(v))==canonical(desired) and target()==(cfg,url),'version verification failed')
     api(dep,'PUT',{'deploymentConfig':dict(cfg,versionNumber=v,description=label)})
-    current,actual = target()
-    require(actual==url and current['versionNumber']==v,'check deployed version')
+    for delay in (0,2,4,8,16):
+        if delay: time.sleep(delay)
+        current,actual = target()
+        require(actual==url,'deployment URL changed')
+        if current['versionNumber']==v: break
+        require(current['versionNumber']==old,'unexpected concurrent deployment')
+    else:
+        raise ValueError('check deployed version')
     print('Verified version',v,'previous version',old)
 
 def main():
