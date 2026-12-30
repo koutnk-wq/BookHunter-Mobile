@@ -33,8 +33,9 @@
 .rule summary strong{margin-left:auto;color:#516663}.rule summary .match{color:#07675f}
 #cloud .rule[open]{padding-bottom:8px}#cloud .examples small{font-size:13px;color:inherit}
 .trial8{padding:14px;border-radius:14px;background:#edf5f2;margin:10px 0}.trial8 small{display:block;margin:6px 0}#login8,#out8{font-size:14px;font-weight:bold;color:#08675f;overflow-wrap:anywhere}#out8{margin:8px 0}
+.fromInbox{outline:3px solid #08766a;scroll-margin-top:24px}.fromInbox>strong{display:block;color:#08675f;font-size:13px}
 </style></head><body>
-<header><div class="bar"><b>BookHunter　Mobile 0.8.3</b> 本人専用</div></header>
+<header><div class="bar"><b>BookHunter　Mobile 0.8.4</b> 本人専用</div></header>
 <main><details id="server" open><summary><span>サーバー状態</span><strong id="health" role="status">報告待ち</strong></summary><div id="detail" style="white-space:pre-line;font-size:13px;margin-top:6px">読み込み中</div><small>日本時間・最終受信時点の情報</small></details>
 <details id="cloud" open><summary>監視設定・書籍管理</summary>
 <button id="reload">状態を更新</button>
@@ -57,7 +58,7 @@
 <p id="out8" role="status"></p></section>
 <h3>監視対象 <span id="qty"></span></h3>
 <aside class="simnote"><b>購入条件の模擬判定</b><br>各本の「購入条件」で商品価格の上限を設定し、一覧下の「変更を保存」を押してください。<br>直近の巡回で在庫があり、上限以下で店舗受取可の表示があれば条件一致です。指定店舗の可否は未確認です。注文や通知の変更は行いません。</aside>
-<div id="list6"></div>
+<p id="bookNotice" role="status" hidden></p><div id="list6"></div>
 <label>中古商品URL または10桁の商品番号<input id="url6" type="text" placeholder="https://shopping.bookoff.co.jp/used/…"></label>
 <small>書名・価格・在庫は保存後、次の巡回で自動取得します。</small>
 <button id="add6">＋ 監視対象に追加</button>
@@ -134,6 +135,22 @@ function rules(b,status,title){
  if(active&&b.on)box.append(node('small','Windows 判定　'+(dirty?'保存後の巡回待ち':last?.scanRev===rev?(last.results?.[b.id]||'未確認'):'次回巡回待ち')));
  return box
 }
+let targetBook='',jumped=false;
+function locate(){
+ if(!targetBook||!cfg)return;
+ const row=$('list6').querySelector('[data-book="'+targetBook+'"]');
+ const note=$('bookNotice');
+ note.hidden=!!row;
+ if(!row)note.textContent='通知の商品 '+targetBook+' は現在の監視一覧にありません。';
+ else if(!row.classList.contains('fromInbox')){
+  row.classList.add('fromInbox');row.prepend(node('strong','通知から開いた本'))
+ }
+ if(!jumped){
+  jumped=true;
+  $('cloud').open=true;
+  requestAnimationFrame(()=> (row?.isConnected?row:$('list6').querySelector('.fromInbox')||note).scrollIntoView({block:'start'}))
+ }
+}
 function draw(){
  const note=last?.loginNote;
  $('login8').textContent='Edge 手動確認履歴　'+(note?.at?fmt(note.at)+' '+note.label:'未記録')+'（現在の状態は未確認）';
@@ -149,8 +166,8 @@ function draw(){
  
  ...(!b.auto?[action('書名',()=>{const name=prompt('商品ページの書名（先頭一致）',b.name)?.trim();if(name&&name.length<=180){b.name=name;change();draw()}})]:[]),
  action('削除',()=>{if(confirm(title+' を監視一覧から削除しますか？')){cfg.books.splice(i,1);change();draw()}},'danger'));
- row.append(rules(b,status,title));list.append(row)
- })
+ row.dataset.book=b.id;row.append(rules(b,status,title));list.append(row)
+ });locate()
 }
 function change(){dirty=true;msg('変更は未保存です。');info('編集中・変更を保存してください');$('out8').textContent='未保存・試験結果待ち'}
 $('edit').oninput=e=>{if(!['url6'].includes(e.target.id))change()};
@@ -204,6 +221,10 @@ $('save6').onclick=()=>run(async()=>{
 
 function check(){if(!document.hidden)run(cfg?status:fill)}
 document.addEventListener('visibilitychange',check);setInterval(check,60000);check();
+window.google?.script?.url?.getLocation(loc=>{
+ const match=/^#?book=(\d{10})$/.exec(loc.hash||'');
+ if(match){targetBook=match[1];locate()}
+});
 })();
 for(const el of document.querySelectorAll('.clock input')){
  const update=()=>el.nextElementSibling.textContent=el.value||'--:--';

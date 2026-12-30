@@ -7,6 +7,43 @@ function node(tag,str,cls=''){
 function action(label,fn,cls){
  const b=node('button',label,cls);b.onclick=fn;return b
 }
+const bridgeKey='BookHunter.webApp.'+new URL('.',location.href).pathname;
+function checkedURL(s){
+ const m=/^https:\/\/script\.google\.com\/macros\/(?:u\/\d+\/)?s\/(AKfycb[A-Za-z0-9_-]{20,})\/exec\/?$/.exec((s||'').trim());
+ return m?'https://script.google.com/macros/s/'+m[1]+'/exec':''
+}
+let webApp='';
+function displayLink(){
+ const link=el('manageBooks');
+ link.hidden=!webApp;
+ if(webApp)link.href=webApp;else link.removeAttribute('href');
+ el('linkSetup').textContent=webApp?'連携先を変更':'監視設定を連携する';
+ el('unlinkApp').hidden=!webApp;
+ el('linkHint').textContent=webApp?'本人用の設定画面を別に開きます。履歴はこの端末に残ります。':'本人専用の設定画面を登録すると、通知から対象の本を開けます。';
+}
+function editLink(open){
+ el('linkForm').hidden=!open;
+ el('linkSetup').setAttribute('aria-expanded',String(open));
+ el('webApp').value=open?webApp:'';
+ if(open)el('webApp').focus();else displayLink()
+}
+function saveLink(url){
+ try{
+  if(url)localStorage.setItem(bridgeKey,url);else localStorage.removeItem(bridgeKey)
+ }catch{el('linkHint').textContent='保存できません。ブラウザの保存設定を確認してください。';return}
+ webApp=url;editLink(false);refresh()
+}
+try{webApp=checkedURL(localStorage.getItem(bridgeKey))}catch{}
+displayLink();
+el('linkSetup').onclick=()=>editLink(el('linkForm').hidden);
+el('cancelLink').onclick=()=>editLink(false);
+el('unlinkApp').onclick=()=>saveLink('');
+el('linkForm').onsubmit=e=>{
+ e.preventDefault();
+ const url=checkedURL(el('webApp').value);
+ if(!url){el('linkHint').textContent='末尾が /exec の本人用ウェブアプリ URL を貼り付けてください。';return}
+ saveLink(url)
+};
 function card(row){
  const a=node('article','',row.read?'':'unread');
  const top=node('div','','line');
@@ -21,7 +58,13 @@ function card(row){
  if(!row.read)f.append(action('既読にする',()=>refresh('read',[row.uid])));
  else f.append(node('small','既読'));
  f.append(action('削除',()=>{if(confirm('この通知を履歴から削除しますか？'))refresh('delete',[row.uid])},'danger'));
- a.append(top,node('h2',row.book),node('p',row.head,row.pickup==='受取要確認'?'warn':''),f);return a
+ a.append(top,node('h2',row.book),node('p',row.head,row.pickup==='受取要確認'?'warn':''),f);
+ if(webApp&&href&&!row.test){
+  const manage=node('a','この本の監視設定 ↗','bookSettings');
+  manage.href=webApp+'#book='+row.id;
+  manage.target='_blank';manage.rel='noopener noreferrer';a.append(manage)
+ }
+ return a
 }
 async function refresh(act='list',ids=[]){
  const ticket=++seq;
@@ -87,4 +130,3 @@ async function boot(){
  }
 }
 boot().catch(e=>tell("準備できません",e.message));
-

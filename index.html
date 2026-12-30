@@ -33,15 +33,31 @@
 .rule summary strong{margin-left:auto;color:#516663}.rule summary .match{color:#07675f}
 #cloud .rule[open]{padding-bottom:8px}#cloud .examples small{font-size:13px;color:inherit}
 .trial8{padding:14px;border-radius:14px;background:#edf5f2;margin:10px 0}.trial8 small{display:block;margin:6px 0}#login8,#out8{font-size:14px;font-weight:bold;color:#08675f;overflow-wrap:anywhere}#out8{margin:8px 0}
+#bridge{background:white;border:1px solid #dbe3df;border-radius:16px;padding:10px 14px;margin-bottom:12px}
+#bridge a,#bridge button{font-size:15px;padding:10px 0}
+#bridge small{display:block;line-height:1.55}
+#bridge input{font-size:16px;width:100%;padding:10px;border:1px solid #97b2aa;border-radius:8px}
+#bridge .line{flex-wrap:wrap}
+#bridge [hidden]{display:none}
+#bridge .line button:last-child{font-size:13px}
+.bookSettings{display:block;font-size:14px;padding:8px 0 10px;border-top:1px solid #edf1ee;margin-top:4px}
 </style></head><body>
 <header><div class="bar"><div class="brand"><img src="icon.png" width="38" alt="">BookHunter</div><button id="settings">通知設定</button></div></header>
-<main><details id="server"><summary><span>サーバー状態</span><strong id="health" role="status">報告待ち</strong></summary><div id="detail" style="white-space:pre-line;font-size:13px;margin-top:6px">監視設定から Google ドライブに接続してください</div><small>日本時間・最終受信時点の情報</small></details><script>
+<main><section id="bridge" aria-label="監視設定">
+<div class="line"><a id="manageBooks" target="_blank" rel="noopener noreferrer" hidden>監視設定・書籍管理 ↗</a><button id="linkSetup" aria-expanded="false" aria-controls="linkForm">監視設定を連携する</button></div>
+<small id="linkHint" role="status">本人専用の設定画面を登録すると、通知から対象の本を開けます。</small>
+<form id="linkForm" hidden>
+<label for="webApp">本人用ウェブアプリの URL</label>
+<input id="webApp" inputmode="url" autocomplete="off" spellcheck="false" autocapitalize="none" placeholder="https://script.google.com/macros/s/…/exec">
+<small>自分の Apps Script の「デプロイを管理」からコピー。URL はこの端末に保存します。</small>
+<div class="line"><button type="submit">この端末に保存</button><button id="unlinkApp" class="danger" type="button" hidden>連携解除</button><button type="button" id="cancelLink">閉じる</button></div></form></section>
+<details id="server"><summary><span>サーバー状態</span><strong id="health" role="status">報告待ち</strong></summary><div id="detail" style="white-space:pre-line;font-size:13px;margin-top:6px">最新の巡回結果は本人用の監視設定で確認できます</div><small>日本時間・最終受信時点の情報</small></details><script>
 (()=>{
  const box=document.getElementById('server'),key='BookHunter.serverOpen';
  try{box.open=localStorage.getItem(key)==='1'}catch{}
  box.addEventListener('toggle',()=>{try{localStorage.setItem(key,box.open?'1':'0')}catch{}});
 })();
-</script><details id="cloud"><summary>監視設定・書籍管理</summary>
+</script><details id="cloud"><summary>従来のDrive接続で管理</summary>
 <label>Mobile 用クライアント ID<input id="cid" type="text" autocapitalize="none" spellcheck="false" placeholder="…apps.googleusercontent.com"></label>
 <button class="primary" id="connect">Google ドライブに接続</button>
 <button id="choose">アカウントを選び直す</button><small id="connection" role="status"></small>
@@ -77,9 +93,9 @@
 <nav><button>すべて</button><button>未読</button><button>本番</button><button>テスト</button></nav>
 <div class="line"><button id="readAll">すべて既読</button><button id="erase" class="danger">表示分を削除</button></div>
 <div id="feed"></div>
-<div class="hint">この端末で受信した最新500件を保存します。日時は受信時刻、価格と受取表示は通知時点の情報です。指定店舗での受取は注文画面でご確認ください。<br>BookHunter Mobile 0.8.1</div></main>
+<div class="hint">この端末で受信した最新500件を保存します。日時は受信時刻、価格と受取表示は通知時点の情報です。指定店舗での受取は注文画面でご確認ください。<br>BookHunter Mobile 0.8.4</div></main>
 <dialog id="panel"><div class="line"><h2>通知設定</h2><button id="close">閉じる</button></div><h3 id="state">初期設定</h3><p id="info">Safariの共有メニューでホーム画面に追加し、アイコンから開いてください。</p><button hidden id="start">通知を許可する</button><div hidden id="result"><p>登録情報は本人専用です。SRVの pair.cmd だけに貼り付けてください。</p><textarea readonly id="out"></textarea><button id="copy">登録情報をコピー</button></div></dialog>
-<script src="public.js"></script><script src="inbox.js?v=051"></script><script src="mobile.js?v=060"></script><script src="drive.js?v=081"></script><script src="https://accounts.google.com/gsi/client" async></script><script>
+<script src="public.js"></script><script src="inbox.js?v=051"></script><script src="mobile.js?v=084"></script><script src="drive.js?v=081"></script><script src="https://accounts.google.com/gsi/client" async></script><script>
 for(const el of document.querySelectorAll('.clock input')){
  const update=()=>el.nextElementSibling.textContent=el.value||'--:--';
  const desc=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value');
