@@ -28,7 +28,7 @@ jobs:
           python3 -m py_compile ci/login.py
   release:
     needs: test
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.GAS_AUTO == 'true')
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: bookhunter
     timeout-minutes: 5
@@ -38,7 +38,7 @@ jobs:
           persist-credentials: false
       - run: python3 ci/release.py
         env:
-          MODE: ${{ inputs.mode || 'deploy' }}
+          MODE: ${{ inputs.mode || (github.event_name == 'push' && vars.GAS_AUTO == 'true' && !contains(github.event.head_commit.message, '[check-only]') && 'deploy') || 'check' }}
           GAS_SCRIPT_ID: ${{ secrets.GAS_SCRIPT_ID }}
           GAS_DEPLOYMENT_ID: ${{ secrets.GAS_DEPLOYMENT_ID }}
           GAS_CLIENT_ID: ${{ secrets.GAS_CLIENT_ID }}
