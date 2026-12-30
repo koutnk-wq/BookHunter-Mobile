@@ -53,14 +53,15 @@
 <div class="line"><button type="submit">この端末に保存</button><button id="unlinkApp" class="danger" type="button" hidden>連携解除</button><button type="button" id="cancelLink">閉じる</button></div></form></section>
 <details id="server"><summary><span>サーバー状態</span><strong id="health" role="status">報告待ち</strong></summary><div id="detail" style="white-space:pre-line;font-size:13px;margin-top:6px">最新の巡回結果は本人用の監視設定で確認できます</div><small id="originStatus">日本時間・最終受信時点の情報</small>
 <div id="transferBox" hidden>
-<button type="button" id="getStatus" class="primary">Google Apps から最新状態を取得 ↗</button>
+<label style="display:flex;align-items:center;gap:6px;margin:8px 0;font-size:14px"><input type="checkbox" id="autoStatus" checked>開いたときにGoogle Appsから取得</label>
+<button type="button" id="getStatus" class="primary">最新状態を再取得 ↗</button>
 <small id="transfer" role="status" style="display:block"></small>
 <details id="pastePanel"><summary>状態を貼り付け</summary>
 <input id="pasteStatus" type="text" autocomplete="off" aria-label="状態を貼り付け" placeholder="Google側でコピーした状態を貼り付け" style="width:100%;font-size:16px">
 </details></div></details><script>
 (()=>{
  const box=document.getElementById('server'),key='BookHunter.serverOpen';
- try{box.open=localStorage.getItem(key)==='1'}catch{}
+ try{box.open=localStorage.getItem(key)==='1' && !(localStorage.getItem('BookHunter.webApp.'+new URL('.',location.href).pathname)&&localStorage.getItem('BookHunter.autoStatus.'+new URL('.',location.href).pathname)!=='off')}catch{}
  box.addEventListener('toggle',()=>{try{localStorage.setItem(key,box.open?'1':'0')}catch{}});
 })();
 </script><details id="cloud"><summary>従来のDrive接続で管理</summary>
@@ -99,9 +100,9 @@
 <nav><button>すべて</button><button>未読</button><button>本番</button><button>テスト</button></nav>
 <div class="line"><button id="readAll">すべて既読</button><button id="erase" class="danger">表示分を削除</button></div>
 <div id="feed"></div>
-<div class="hint">この端末で受信した最新500件を保存します。日時は受信時刻、価格と受取表示は通知時点の情報です。指定店舗での受取は注文画面でご確認ください。<br>BookHunter Mobile 0.8.5</div></main>
+<div class="hint">この端末で受信した最新500件を保存します。日時は受信時刻、価格と受取表示は通知時点の情報です。指定店舗での受取は注文画面でご確認ください。<br>BookHunter Mobile 0.8.6</div></main>
 <dialog id="panel"><div class="line"><h2>通知設定</h2><button id="close">閉じる</button></div><h3 id="state">初期設定</h3><p id="info">Safariの共有メニューでホーム画面に追加し、アイコンから開いてください。</p><button hidden id="start">通知を許可する</button><div hidden id="result"><p>登録情報は本人専用です。SRVの pair.cmd だけに貼り付けてください。</p><textarea readonly id="out"></textarea><button id="copy">登録情報をコピー</button></div></dialog>
-<script src="public.js"></script><script src="inbox.js?v=051"></script><script src="mobile.js?v=085"></script><script src="drive.js?v=085"></script><script src="https://accounts.google.com/gsi/client" async></script><script>
+<script src="public.js"></script><script src="inbox.js?v=051"></script><script src="mobile.js?v=085"></script><script src="drive.js?v=086"></script><script src="https://accounts.google.com/gsi/client" async></script><script>
 for(const el of document.querySelectorAll('.clock input')){
  const update=()=>el.nextElementSibling.textContent=el.value||'--:--';
  const desc=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value');

@@ -8,7 +8,12 @@ const names=['alerts','recovery','pickup'];
 for(let i=1;i<=24;i++)$('hours').add(new Option(i+'時間ごと',i));
 try{$('cid').value=localStorage.getItem(key+'id')||'';last=JSON.parse(localStorage.getItem(key+'last'))}catch{}
 const cacheKey='BookHunter.status.'+new URL('.',location.href).pathname;
-let pending='',timer,remote,source='';
+let pending='',timer,remote,source='',statusWindow=null;
+const autoKey='BookHunter.autoStatus.'+new URL('.',location.href).pathname;
+try{$('autoStatus').checked=localStorage.getItem(autoKey)!=='off'}catch{}
+$('autoStatus').onchange=()=>{
+ try{localStorage.setItem(autoKey,$('autoStatus').checked?'on':'off')}catch{}
+};
 const report=x=>$('transfer').textContent=x;
 function clean(d){
  if(!d||typeof d.kind!=='string'||!d.kind||d.kind.length>40||!Number.isSafeInteger(d.at)||d.at<1e12||d.at>Date.now()+120000)return;
@@ -26,7 +31,7 @@ try{
  if(v&&v.url===webApp&&webApp){remote=clean(v.data);source=v.manual?'貼り付け':'Google Apps'}
 }catch{}
 function stopTransfer(){
- clearTimeout(timer);pending=''
+ clearTimeout(timer);pending='';statusWindow=null
 }
 function accept(raw,manual=false){
  const data=clean(raw);
@@ -41,7 +46,12 @@ window.addEventListener('message',e=>{
  const m=e.data;
  if(!pending||m?.type!=='BH-status-1'||m.key!==pending||
    !/^https:\/\/(?:script\.google\.com|[a-z0-9-]+(?:\.script)?\.googleusercontent\.com)$/.test(e.origin))return;
- if(accept(m.data))e.source?.postMessage({type:'BH-received',key:m.key},e.origin)
+ const opened=statusWindow;
+ if(accept(m.data)){
+  try{e.source?.postMessage({type:'BH-received',key:m.key},e.origin)}catch{}
+  // The Apps Script sandbox may prevent its iframe closing the top window.
+  try{if(opened&&!opened.closed)opened.close()}catch{}
+ }
 });
 window.addEventListener('bh-link',()=>{
  stopTransfer();remote=null;report('');$('transferBox').hidden=!webApp;
@@ -49,12 +59,24 @@ window.addEventListener('bh-link',()=>{
  show()
 });
 $('transferBox').hidden=!webApp;
-$('getStatus').onclick=()=>{
+$('server').querySelector('summary').addEventListener('click',e=>{
+ if(e.isTrusted&&!e.defaultPrevented&&!$('server').open&&$('autoStatus').checked&&webApp){
+  e.preventDefault();
+  $('server').open=true;
+  requestStatus()
+ }
+});
+$('getStatus').onclick=requestStatus;
+function requestStatus(){
  if(!webApp)return;
+ if(pending&&statusWindow&&!statusWindow.closed){
+  report('取得中です。Googleの画面を確認してください。');return
+ }
  stopTransfer();pending=crypto.randomUUID();
  report('Googleの画面で確認中。自動で戻らない場合は状態をコピーして貼り付けてください。');
  timer=setTimeout(()=>{stopTransfer();report('受信未確認。Googleの画面で「状態をコピー」して下の欄へ貼り付けてください。')},90000);
- window.open(webApp+'#bhstatus='+pending,'_blank')
+ try{statusWindow=window.open(webApp+'#bhstatus='+pending,'_blank')}catch{}
+ if(!statusWindow)report('Googleの画面が開かなければ再取得してください。手動での貼り付けもできます。')
 };
 $('pasteStatus').oninput=e=>{
  const s=e.target.value.trim();e.target.value='';
@@ -67,7 +89,7 @@ $('pasteStatus').oninput=e=>{
 async function show(){
  let push;try{push=await serverData()}catch{}
  const d=[remote,push,last].filter(Boolean).sort((a,b)=>b.at-a.at)[0];
- if(!d){$('health').textContent='報告待ち';$('detail').textContent=webApp?'下のボタンで最新状態を取得できます。':'監視設定を連携すると最新状態を取得できます。';$('originStatus').textContent='';return}
+ if(!d){$('health').textContent='報告待ち';$('detail').textContent=webApp?'最新状態を取得してください。':'監視設定を連携すると最新状態を取得できます。';$('originStatus').textContent='';return}
  $('originStatus').textContent='日本時間・'+(d===remote?source:d===push?'プッシュ通知':'Drive')+' の最終報告';
  const late=!!d.at&&Date.now()-d.at>300000;
  $('health').textContent=late?'更新遅延・稼働未確認':d.offline?'Drive読込異常':d.kind==='正常'?'巡回成功':d.kind;
