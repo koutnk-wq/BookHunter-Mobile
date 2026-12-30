@@ -67,9 +67,11 @@ def main():
     require(all(re.fullmatch('[A-Za-z0-9_-]+',i) for i in (sid,did)),'invalid ID')
     params={k.lower():get(k) for k in ('CLIENT_ID','CLIENT_SECRET','REFRESH_TOKEN')}
     params['grant_type']='refresh_token'
+    print('Stage: OAuth',flush=True)
     with http.urlopen('https://oauth2.googleapis.com/token',urlencode(params).encode(),timeout=25) as r:
         token=json.load(r)['access_token']
     def api(path,method='GET',body=None):
+        print('Stage: '+path.split('?')[0].split('/')[1],flush=True)
         req=http.Request('https://script.googleapis.com/v1/projects/'+sid+path,
             None if body is None else json.dumps(body).encode(),
             {'Authorization':'Bearer '+token,'Content-Type':'application/json'},method=method)
@@ -79,6 +81,19 @@ def main():
 
 if __name__=='__main__':
     try: main()
-    except HTTPError as e: sys.exit('Google HTTP '+str(e.code)+' (check credentials, API and permissions)')
+    except HTTPError as e:
+        reason='unknown'
+        try:
+            error=json.load(e)['error']
+            code=error.get('status') if isinstance(error,dict) else error
+            if code in ('invalid_grant','invalid_client','invalid_request','unauthorized_client','invalid_scope','INVALID_ARGUMENT','PERMISSION_DENIED','NOT_FOUND','UNAUTHENTICATED','FAILED_PRECONDITION'):
+                reason=code
+            if isinstance(error,dict):
+                for item in error.get('details',[]):
+                    if item.get('reason') in ('SERVICE_DISABLED','ACCESS_TOKEN_SCOPE_INSUFFICIENT'):
+                        reason=item['reason']
+        except Exception:
+            pass
+        sys.exit('Google HTTP '+str(e.code)+' reason='+reason)
     except ValueError as e: sys.exit(str(e) if type(e)==ValueError else 'Invalid JSON')
     except Exception as e: sys.exit('Release stopped: '+type(e).__name__)
