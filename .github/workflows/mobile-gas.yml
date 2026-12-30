@@ -1,0 +1,46 @@
+name: BookHunter Apps Script
+on:
+  push:
+    branches: [main]
+    paths: ['apps-script/Code.gs', 'apps-script/Index.html', 'ci/**', '.github/workflows/mobile-gas.yml']
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        options: [check, deploy]
+        default: check
+        required: true
+permissions:
+  contents: read
+concurrency:
+  group: bookhunter-gas
+  cancel-in-progress: false
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: |
+          cat apps-script/Code.gs ci/check.cjs | node
+          python3 ci/tests.py
+          python3 -m py_compile ci/login.py
+  release:
+    needs: test
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.GAS_AUTO == 'true')
+    runs-on: ubuntu-latest
+    environment: bookhunter
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: python3 ci/release.py
+        env:
+          MODE: ${{ inputs.mode || 'deploy' }}
+          GAS_SCRIPT_ID: ${{ secrets.GAS_SCRIPT_ID }}
+          GAS_DEPLOYMENT_ID: ${{ secrets.GAS_DEPLOYMENT_ID }}
+          GAS_CLIENT_ID: ${{ secrets.GAS_CLIENT_ID }}
+          GAS_CLIENT_SECRET: ${{ secrets.GAS_CLIENT_SECRET }}
+          GAS_REFRESH_TOKEN: ${{ secrets.GAS_REFRESH_TOKEN }}
