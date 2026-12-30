@@ -31,7 +31,7 @@ function saveLink(url){
  try{
   if(url)localStorage.setItem(bridgeKey,url);else localStorage.removeItem(bridgeKey)
  }catch{el('linkHint').textContent='保存できません。ブラウザの保存設定を確認してください。';return}
- webApp=url;editLink(false);refresh()
+ webApp=url;editLink(false);window.dispatchEvent(new Event('bh-link'));refresh()
 }
 try{webApp=checkedURL(localStorage.getItem(bridgeKey))}catch{}
 displayLink();

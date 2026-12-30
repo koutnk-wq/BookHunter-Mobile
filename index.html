@@ -3,10 +3,10 @@
 *{box-sizing:border-box}body{margin:0;background:#f5f5ef;color:#102e37;font:15px/1.6 system-ui,sans-serif}header{background:#102e37;color:white}main,.bar{max-width:590px;margin:auto;padding:18px}.bar,.line,nav,footer{display:flex;align-items:center;justify-content:space-between;gap:8px}.bar{padding:13px 18px}.brand{font-size:21px;font-weight:750;letter-spacing:-.7px;display:flex;align-items:center;gap:6px}button,a{font:inherit;cursor:pointer;color:#08675f;text-decoration:none;font-weight:600}button{border:0;background:none;padding:9px 6px;font-size:14px;min-height:42px}button:disabled{opacity:.45}header button{color:#fcdbad}h1{font-size:26px;letter-spacing:-1px;margin:3px 0}#count{background:#ffd8ae;color:#743709;font-size:13px;padding:4px 10px;border-radius:20px}nav{background:#e3e8e4;border-radius:14px;padding:4px;gap:2px;margin:14px 0 4px}nav button{flex:1;color:#455e60;border-radius:11px}button[aria-pressed=true]{background:white;color:#123e3e;box-shadow:0 2px 5px #102e3712}article{border-radius:16px;padding:15px 16px 5px;background:white;border:1px solid #dbe3df;margin-bottom:12px}article.unread{border-left:4px solid #148575}article h2{font-size:18px;line-height:1.45;margin:10px 0 6px}article p{font-weight:600;margin:0 0 12px}small,time,.hint{font-size:12px;color:#536966}strong{font-size:13px;color:#006857}.test{color:#7048a0}.warn,.danger{color:#a04720}footer{border-top:1px solid #edf0ec}footer a{font-size:14px;padding:9px 0}footer button{font-size:13px}.empty{text-align:center;padding:40px 10px 50px;background:white;border-radius:18px}.empty img{border-radius:14px}.empty h2{font-size:18px}dialog{border:none;border-radius:20px;width:min(92%,500px);color:inherit;padding:20px}dialog::backdrop{background:#122f38a8}dialog h2{margin:0}textarea{width:100%;font-size:16px}#status{font-size:13px;color:#526664}.hint{margin-top:18px}#error{color:#a04720}#books a{display:block;padding:10px 0}summary{padding:12px 0;font-weight:bold}#result{overflow-wrap:anywhere}
 #server{background:white;border-radius:16px;padding:0 14px;margin-bottom:16px}
 #server[open]{padding-bottom:14px}
-#server summary{display:flex;align-items:center;gap:6px;cursor:pointer;min-height:48px;list-style:none}
-#server summary::-webkit-details-marker{display:none}
-#server summary:before{content:"▶";font-size:12px}
-#server[open] summary:before{content:"▼"}
+#server>summary{display:flex;align-items:center;gap:6px;cursor:pointer;min-height:48px;list-style:none}
+#server>summary::-webkit-details-marker{display:none}
+#server>summary:before{content:"▶";font-size:12px}
+#server[open]>summary:before{content:"▼"}
 #server summary span{white-space:nowrap}
 #health{margin-left:auto;text-align:right}
 #cloud{background:white;padding:0 14px;border-radius:16px;margin-bottom:14px}#cloud summary{cursor:pointer}#cloud label{display:block;font-size:14px;padding:6px 0}#cloud input:not([type=checkbox]),#cloud select{display:block;width:100%;max-width:100%;min-width:0;padding:8px;border:1px solid #b5ccc6;border-radius:9px;font:16px system-ui;background:white;color:#102e37;margin-top:4px;height:43px}#cloud fieldset{border:none;margin:0;padding:0;min-width:0}#cloud .primary{background:#07675f;color:white;border-radius:10px;padding:10px 13px;margin:7px 0}#cloud .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#cloud input[type=checkbox]{accent-color:#07675f;width:18px;height:18px;vertical-align:middle}#sync,#feedback{font-size:14px;font-weight:bold;padding:9px 0;color:#97501e}#list6 section{border-top:1px solid #dde8e6;padding-top:12px;overflow-wrap:anywhere}#list6 small{display:block}#list6 button{font-size:14px}#list6 a{font-size:15px}
@@ -51,7 +51,13 @@
 <input id="webApp" inputmode="url" autocomplete="off" spellcheck="false" autocapitalize="none" placeholder="https://script.google.com/macros/s/…/exec">
 <small>自分の Apps Script の「デプロイを管理」からコピー。URL はこの端末に保存します。</small>
 <div class="line"><button type="submit">この端末に保存</button><button id="unlinkApp" class="danger" type="button" hidden>連携解除</button><button type="button" id="cancelLink">閉じる</button></div></form></section>
-<details id="server"><summary><span>サーバー状態</span><strong id="health" role="status">報告待ち</strong></summary><div id="detail" style="white-space:pre-line;font-size:13px;margin-top:6px">最新の巡回結果は本人用の監視設定で確認できます</div><small>日本時間・最終受信時点の情報</small></details><script>
+<details id="server"><summary><span>サーバー状態</span><strong id="health" role="status">報告待ち</strong></summary><div id="detail" style="white-space:pre-line;font-size:13px;margin-top:6px">最新の巡回結果は本人用の監視設定で確認できます</div><small id="originStatus">日本時間・最終受信時点の情報</small>
+<div id="transferBox" hidden>
+<button type="button" id="getStatus" class="primary">Google Apps から最新状態を取得 ↗</button>
+<small id="transfer" role="status" style="display:block"></small>
+<details id="pastePanel"><summary>状態を貼り付け</summary>
+<input id="pasteStatus" type="text" autocomplete="off" aria-label="状態を貼り付け" placeholder="Google側でコピーした状態を貼り付け" style="width:100%;font-size:16px">
+</details></div></details><script>
 (()=>{
  const box=document.getElementById('server'),key='BookHunter.serverOpen';
  try{box.open=localStorage.getItem(key)==='1'}catch{}
@@ -93,9 +99,9 @@
 <nav><button>すべて</button><button>未読</button><button>本番</button><button>テスト</button></nav>
 <div class="line"><button id="readAll">すべて既読</button><button id="erase" class="danger">表示分を削除</button></div>
 <div id="feed"></div>
-<div class="hint">この端末で受信した最新500件を保存します。日時は受信時刻、価格と受取表示は通知時点の情報です。指定店舗での受取は注文画面でご確認ください。<br>BookHunter Mobile 0.8.4</div></main>
+<div class="hint">この端末で受信した最新500件を保存します。日時は受信時刻、価格と受取表示は通知時点の情報です。指定店舗での受取は注文画面でご確認ください。<br>BookHunter Mobile 0.8.5</div></main>
 <dialog id="panel"><div class="line"><h2>通知設定</h2><button id="close">閉じる</button></div><h3 id="state">初期設定</h3><p id="info">Safariの共有メニューでホーム画面に追加し、アイコンから開いてください。</p><button hidden id="start">通知を許可する</button><div hidden id="result"><p>登録情報は本人専用です。SRVの pair.cmd だけに貼り付けてください。</p><textarea readonly id="out"></textarea><button id="copy">登録情報をコピー</button></div></dialog>
-<script src="public.js"></script><script src="inbox.js?v=051"></script><script src="mobile.js?v=084"></script><script src="drive.js?v=081"></script><script src="https://accounts.google.com/gsi/client" async></script><script>
+<script src="public.js"></script><script src="inbox.js?v=051"></script><script src="mobile.js?v=085"></script><script src="drive.js?v=085"></script><script src="https://accounts.google.com/gsi/client" async></script><script>
 for(const el of document.querySelectorAll('.clock input')){
  const update=()=>el.nextElementSibling.textContent=el.value||'--:--';
  const desc=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value');

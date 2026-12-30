@@ -7,13 +7,72 @@ const msg=x=>$('feedback').textContent=x;
 const names=['alerts','recovery','pickup'];
 for(let i=1;i<=24;i++)$('hours').add(new Option(i+'時間ごと',i));
 try{$('cid').value=localStorage.getItem(key+'id')||'';last=JSON.parse(localStorage.getItem(key+'last'))}catch{}
+const cacheKey='BookHunter.status.'+new URL('.',location.href).pathname;
+let pending='',timer,remote,source='';
+const report=x=>$('transfer').textContent=x;
+function clean(d){
+ if(!d||typeof d.kind!=='string'||!d.kind||d.kind.length>40||!Number.isSafeInteger(d.at)||d.at<1e12||d.at>Date.now()+120000)return;
+ const out={at:d.at,kind:d.kind,offline:d.offline===true,bad:d.bad===true};
+ for(const k of ['checked','success','due','count','lastTotal','total']){
+  const v=d[k];
+  if(v==null)continue;
+  if(!Number.isSafeInteger(v)||v<0||v>(['count','lastTotal','total'].includes(k)?1000:Date.now()+864000000))return;
+  out[k]=v
+ }
+ return out
+}
+try{
+ const v=JSON.parse(localStorage.getItem(cacheKey));
+ if(v&&v.url===webApp&&webApp){remote=clean(v.data);source=v.manual?'貼り付け':'Google Apps'}
+}catch{}
+function stopTransfer(){
+ clearTimeout(timer);pending=''
+}
+function accept(raw,manual=false){
+ const data=clean(raw);
+ if(!data){report('報告を確認できません。最新の状態を取得してください。');return false}
+ if(remote&&remote.at>data.at){report('保存済みの報告の方が新しいため、表示を維持しました。');return false}
+ stopTransfer();remote=data;source=manual?'貼り付け':'Google Apps';
+ report('受信しました。最終報告 '+fmt(data.at));
+ try{localStorage.setItem(cacheKey,JSON.stringify({url:webApp,data,manual}))}catch{report('受信しましたが、この端末には保存できません。')}
+ $('pastePanel').open=false;show();return true
+}
+window.addEventListener('message',e=>{
+ const m=e.data;
+ if(!pending||m?.type!=='BH-status-1'||m.key!==pending||
+   !/^https:\/\/(?:script\.google\.com|[a-z0-9-]+(?:\.script)?\.googleusercontent\.com)$/.test(e.origin))return;
+ if(accept(m.data))e.source?.postMessage({type:'BH-received',key:m.key},e.origin)
+});
+window.addEventListener('bh-link',()=>{
+ stopTransfer();remote=null;report('');$('transferBox').hidden=!webApp;
+ try{localStorage.removeItem(cacheKey)}catch{}
+ show()
+});
+$('transferBox').hidden=!webApp;
+$('getStatus').onclick=()=>{
+ if(!webApp)return;
+ stopTransfer();pending=crypto.randomUUID();
+ report('Googleの画面で確認中。自動で戻らない場合は状態をコピーして貼り付けてください。');
+ timer=setTimeout(()=>{stopTransfer();report('受信未確認。Googleの画面で「状態をコピー」して下の欄へ貼り付けてください。')},90000);
+ window.open(webApp+'#bhstatus='+pending,'_blank')
+};
+$('pasteStatus').oninput=e=>{
+ const s=e.target.value.trim();e.target.value='';
+ if(!s)return;
+ try{
+  if(!s.startsWith('BH1:')||s.length>650)throw Error();
+  accept(JSON.parse(s.slice(4)),true)
+ }catch{report('BookHunterの「状態をコピー」で取得した内容を貼り付けてください。')}
+};
 async function show(){
  let push;try{push=await serverData()}catch{}
- const d=push&&(!last||push.at>last.at)?push:last;if(!d)return;
+ const d=[remote,push,last].filter(Boolean).sort((a,b)=>b.at-a.at)[0];
+ if(!d){$('health').textContent='報告待ち';$('detail').textContent=webApp?'下のボタンで最新状態を取得できます。':'監視設定を連携すると最新状態を取得できます。';$('originStatus').textContent='';return}
+ $('originStatus').textContent='日本時間・'+(d===remote?source:d===push?'プッシュ通知':'Drive')+' の最終報告';
  const late=!!d.at&&Date.now()-d.at>300000;
  $('health').textContent=late?'更新遅延・稼働未確認':d.offline?'Drive読込異常':d.kind==='正常'?'巡回成功':d.kind;
  $('health').style.color=late||d.offline||d.bad||!['正常','時間外','待機'].includes(d.kind)?'#a04720':'#08675f';
- $('detail').textContent=['最終報告 '+fmt(d.at)+' '+d.kind,d.offline?'設定を取得できず前回設定を使用中':'',d.reason,d.checked?'巡回 '+fmt(d.checked)+'　'+d.count+'/'+(d.lastTotal??d.total??7)+'冊':'巡回記録なし','全件取得成功 '+fmt(d.success),d.due?'報告時の次回予定 '+fmt(d.due):'',late?'5分以上更新なし。Driveに再接続して確認してください。':''].filter(Boolean).join('\n')
+ $('detail').textContent=['最終報告 '+fmt(d.at)+' '+d.kind,d.offline?'設定を取得できず前回設定を使用中':'',d.reason,d.checked?'巡回 '+fmt(d.checked)+'　'+(d.count??'—')+'/'+(d.lastTotal??d.total??"—")+'冊':'巡回記録なし','全件取得成功 '+fmt(d.success),d.due?'報告時の次回予定 '+fmt(d.due):'',late?'5分以上前の報告です。最新状態を取得してください。':''].filter(Boolean).join('\n')
 }
 show();navigator.serviceWorker?.addEventListener('message',show);
 let authorizing=false,authSeq=0;

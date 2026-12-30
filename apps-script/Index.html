@@ -35,8 +35,10 @@
 .trial8{padding:14px;border-radius:14px;background:#edf5f2;margin:10px 0}.trial8 small{display:block;margin:6px 0}#login8,#out8{font-size:14px;font-weight:bold;color:#08675f;overflow-wrap:anywhere}#out8{margin:8px 0}
 .fromInbox{outline:3px solid #08766a;scroll-margin-top:24px}.fromInbox>strong{display:block;color:#08675f;font-size:13px}
 </style></head><body>
-<header><div class="bar"><b>BookHunter　Mobile 0.8.4</b> 本人専用</div></header>
-<main><details id="server" open><summary><span>サーバー状態</span><strong id="health" role="status">報告待ち</strong></summary><div id="detail" style="white-space:pre-line;font-size:13px;margin-top:6px">読み込み中</div><small>日本時間・最終受信時点の情報</small></details>
+<header><div class="bar"><b>BookHunter　Mobile 0.8.5</b> 本人専用</div></header>
+<main><details id="server" open><summary><span>サーバー状態</span><strong id="health" role="status">報告待ち</strong></summary><div id="detail" style="white-space:pre-line;font-size:13px;margin-top:6px">読み込み中</div><small>日本時間・最終受信時点の情報</small>
+<div><button id="copyStatus" type="button" disabled>状態をコピー</button></div>
+<small id="transferHint" role="status"></small><textarea id="statusText" readonly hidden aria-label="状態のコピー用テキスト"></textarea></details>
 <details id="cloud" open><summary>監視設定・書籍管理</summary>
 <button id="reload">状態を更新</button>
 <div id="sync" role="status">Driveから読込中…</div>
@@ -89,8 +91,44 @@ const msg=x=>$('feedback').textContent=x;
 const names=['alerts','recovery','pickup'];
 for(let i=1;i<=24;i++)$('hours').add(new Option(i+'時間ごと',i));
 
+const destination='https://koutnk-wq.github.io';
+let requestKey='',sent=false;
+function summary(){
+ if(!last?.at)return;
+ const data={};
+ for(const field of ['at','kind','offline','bad','checked','success','due','count','lastTotal','total'])data[field]=last[field];
+ return data
+}
+function transfer(){
+ const data=summary();
+ $('copyStatus').disabled=!data;
+ if(!data||!requestKey||sent)return;
+ sent=true;
+ $('transferHint').textContent='通知アプリに送信中。戻らない場合は「状態をコピー」を使ってください。';
+ try{
+  const app=window.top.opener;
+  if(!app)throw Error();
+  app.postMessage({type:'BH-status-1',key:requestKey,data},destination)
+ }catch{$('transferHint').textContent='「状態をコピー」を押して通知アプリに貼り付けてください。'}
+}
+window.addEventListener('message',e=>{
+ if(e.origin!==destination||!requestKey||e.data?.key!==requestKey||e.data.type!=='BH-received')return;
+ requestKey='';$('transferHint').textContent='通知アプリに反映しました。この画面は閉じられます。';
+ try{window.top.close()}catch{}
+});
+$('copyStatus').onclick=async()=>{
+ const data=summary();if(!data)return;
+ const value='BH1:'+JSON.stringify(data);
+ const field=$('statusText');
+ field.value=value;field.hidden=false;field.focus();field.select();field.setSelectionRange(0,value.length);
+ let ok=false;
+ try{ok=document.execCommand('copy')}catch{}
+ if(!ok)try{await navigator.clipboard.writeText(value);ok=true}catch{}
+ field.hidden=ok;
+ $('transferHint').textContent=ok?'コピーしました。通知アプリの「状態を貼り付け」に貼ってください。':'選択中の文字をコピーして通知アプリに貼り付けてください。'
+};
 async function show(){
- const d=last;if(!d)return;
+ const d=last;if(!d)return;transfer();
 const late=!!d.at&&Date.now()-d.at>300000;
  $('health').textContent=late?'更新遅延・稼働未確認':d.offline?'Drive読込異常':d.kind==='正常'?'巡回成功':d.kind;
  $('health').style.color=late||d.offline||d.bad||!['正常','時間外','待機'].includes(d.kind)?'#a04720':'#08675f';
@@ -222,6 +260,8 @@ $('save6').onclick=()=>run(async()=>{
 function check(){if(!document.hidden)run(cfg?status:fill)}
 document.addEventListener('visibilitychange',check);setInterval(check,60000);check();
 window.google?.script?.url?.getLocation(loc=>{
+ const req=/^#?bhstatus=([a-f0-9-]{36})$/.exec(loc.hash||'');
+ if(req){requestKey=req[1];transfer();return}
  const match=/^#?book=(\d{10})$/.exec(loc.hash||'');
  if(match){targetBook=match[1];locate()}
 });
